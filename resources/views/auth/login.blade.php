@@ -3,9 +3,9 @@
 @section('content')
   <div class="mx-auto max-w-md">
     <h1 class="text-2xl font-bold">Masuk ke JualTiket</h1>
-    <p class="mt-1 text-sm text-gray-500">Masuk dengan akun yang sudah terdaftar.</p>
+    <p class="mt-1 text-sm text-gray-500">Masuk dengan akun yang sudah terdaftar. Belum punya? <a href="{{ route('register') }}" class="font-semibold text-brand">Daftar</a></p>
 
-    <form action="{{ url('/login') }}" method="POST" class="mt-6 space-y-4">
+    <form action="{{ route('login') }}" method="POST" class="mt-6 space-y-4">
       @csrf
       <x-field label="Email" name="email" type="email" autocomplete="email" required autofocus />
       <x-field label="Kata sandi" name="password" type="password" autocomplete="current-password" required />

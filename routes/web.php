@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer;
 use App\Http\Controllers\HomeController;
@@ -29,12 +30,24 @@ Route::get('/tickets/{product}', [ProductController::class, 'show'])->name('prod
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
 });
 
 Route::get('/admin', [AuthController::class, 'showAdminLogin'])->name('admin.login');
 Route::post('/admin', [AuthController::class, 'adminLogin'])->middleware('throttle:10,1')->name('admin.authenticate');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Static pages
+|--------------------------------------------------------------------------
+*/
+Route::view('/syarat-ketentuan', 'pages.terms')->name('pages.terms');
+Route::view('/kebijakan-refund', 'pages.refund')->name('pages.refund');
+Route::view('/faq', 'pages.faq')->name('pages.faq');
+
 
 /*
 |--------------------------------------------------------------------------
@@ -50,6 +63,11 @@ Route::post('/payment/ipaymu/callback', [PaymentController::class, 'callback'])
 | Customer (buying is customer-only, per the access matrix)
 |--------------------------------------------------------------------------
 */
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::post('/cart/{product}', [CartController::class, 'store'])->name('cart.store');
+Route::match(['put', 'patch'], '/cart/{ticketType}', [CartController::class, 'update'])->name('cart.update');
+Route::delete('/cart/{ticketType}', [CartController::class, 'destroy'])->name('cart.destroy');
+
 Route::get('/checkout', [CheckoutController::class, 'review'])->name('checkout.review');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:6,1')->name('checkout.store');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])

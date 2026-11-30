@@ -101,7 +101,7 @@
             </div>
             <p class="mt-3 text-xs leading-relaxed text-gray-500">Stok belum dicadangkan. Ketersediaan diperiksa kembali saat pesanan dibuat.</p>
 
-            <a href="{{ route('checkout.review') }}" class="btn btn-primary mt-5 w-full">Lanjutkan tanpa akun</a>
+            <a href="{{ route('checkout.review', ['items' => collect($items)->mapWithKeys(fn ($i) => [$i['id'] => $i['quantity']])->all()]) }}" class="btn btn-primary mt-5 w-full {{ empty($canCheckout) ? 'pointer-events-none opacity-50' : '' }}">Lanjutkan checkout</a>
             <p class="mt-2 text-center text-xs text-gray-500">Isi data pembeli untuk menyelesaikan pesanan.</p>
           @else
             <p class="mt-3 text-sm leading-relaxed text-gray-600">Total belum tersedia karena ada tiket yang tidak tersedia atau jumlahnya tidak valid.</p>
