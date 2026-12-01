@@ -115,7 +115,12 @@ class PaymentService
         $tx = $this->ipaymu->checkTransaction((string) ($payload['trx_id'] ?? ''));
 
         $confirmed = $this->outcome((int) ($tx['Status'] ?? -99));
-        $amountMatches = (int) round((float) ($tx['Amount'] ?? -1)) === (int) round((float) $payment->amount);
+        $expectedAmount = (int) round((float) $payment->amount);
+        $txAmount = isset($tx['Amount']) ? (int) round((float) $tx['Amount']) : null;
+        $txSubTotal = isset($tx['SubTotal']) ? (int) round((float) $tx['SubTotal']) : null;
+
+        $amountMatches = ($txAmount !== null && $txAmount === $expectedAmount)
+            || ($txSubTotal !== null && $txSubTotal === $expectedAmount);
         $referenceMatches = empty($tx['ReferenceId']) || $tx['ReferenceId'] === $payment->reference_id;
 
         if ($confirmed === 'paid' && ! ($amountMatches && $referenceMatches)) {
