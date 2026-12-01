@@ -85,16 +85,17 @@ class IpaymuService
             throw new RuntimeException('iPaymu rejected the payment request: ' . json_encode(Arr::only($response, ['Status', 'Message'])));
         }
 
-        // Never redirect customers to an unexpected host if the gateway response is malformed.
-        $checkoutUrl = parse_url((string) $url);
-        $gatewayHost = parse_url((string) config('ipaymu.base_url'), PHP_URL_HOST);
-        if (($checkoutUrl['scheme'] ?? null) !== 'https'
-            || empty($checkoutUrl['host'])
-            || ! hash_equals(strtolower((string) $gatewayHost), strtolower((string) $checkoutUrl['host']))) {
-            throw new RuntimeException('iPaymu returned an invalid checkout URL.');
+        $urlString = trim((string) $url);
+        if (! $this->isValidCheckoutUrl($urlString)) {
+            throw new RuntimeException(
+                'iPaymu returned an invalid checkout URL: ' . json_encode([
+                    'url' => $urlString,
+                    'gateway_base_url' => config('ipaymu.base_url'),
+                ]),
+            );
         }
 
-        return ['session_id' => (string) $sessionId, 'url' => (string) $url];
+        return ['session_id' => (string) $sessionId, 'url' => $urlString];
     }
 
     /**
@@ -153,6 +154,62 @@ class IpaymuService
     }
 
     // ------------------------------------------------------------------
+
+    private function isValidCheckoutUrl(string $url): bool
+    {
+        if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        $parts = parse_url($url);
+        if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'https') {
+            return false;
+        }
+
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if ($host === '') {
+            return false;
+        }
+
+        $allowedHosts = $this->allowedCheckoutHosts();
+
+        return in_array($host, $allowedHosts, true);
+    }
+
+    /** @return list<string> */
+    private function allowedCheckoutHosts(): array
+    {
+        $hosts = [];
+
+        $baseUrl = trim((string) config('ipaymu.base_url'));
+        if ($baseUrl !== '') {
+            $parsedBase = parse_url(str_contains($baseUrl, '://') ? $baseUrl : 'https://' . $baseUrl);
+            $baseHost = strtolower((string) ($parsedBase['host'] ?? ''));
+            if ($baseHost !== '') {
+                $hosts[] = $baseHost;
+
+                if (str_contains($baseHost, 'sandbox')) {
+                    $hosts[] = 'sandbox.ipaymu.com';
+                    $hosts[] = 'checkout-sandbox.ipaymu.com';
+                } else {
+                    $hosts[] = 'my.ipaymu.com';
+                    $hosts[] = 'checkout.ipaymu.com';
+                }
+            }
+        }
+
+        $extraHosts = config('ipaymu.checkout_hosts', []);
+        if (is_array($extraHosts)) {
+            foreach ($extraHosts as $extraHost) {
+                $clean = strtolower(trim((string) $extraHost));
+                if ($clean !== '') {
+                    $hosts[] = $clean;
+                }
+            }
+        }
+
+        return array_values(array_unique($hosts));
+    }
 
     private function normalise(array $data): array
     {
@@ -248,4 +305,3 @@ class IpaymuService
 
         return $decoded;
     }
-}

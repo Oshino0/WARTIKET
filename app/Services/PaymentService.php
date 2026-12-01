@@ -74,7 +74,14 @@ class PaymentService
             $session = $this->ipaymu->createRedirectPayment($order, $payment, $hours);
         } catch (\Throwable $e) {
             $payment->update(['status' => Payment::FAILED]);
-            Log::error('iPaymu payment creation failed', ['order' => $order->order_number, 'error' => $e->getMessage()]);
+            Log::error('iPaymu payment creation failed', [
+                'order' => $order->order_number,
+                'payment_id' => $payment->id,
+                'reference_id' => $payment->reference_id,
+                'base_url' => config('ipaymu.base_url'),
+                'exception' => $e::class,
+                'error' => $e->getMessage(),
+            ]);
 
             throw ValidationException::withMessages(['order' => 'Pembayaran belum bisa dibuat. Coba lagi sebentar lagi.']);
         }
