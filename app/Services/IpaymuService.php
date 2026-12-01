@@ -66,8 +66,10 @@ class IpaymuService
             'feeDirection' => config('ipaymu.fee_direction', 'MERCHANT'),
         ];
 
-        if ($buyerPhone) {
-            $body['buyerPhone'] = $buyerPhone;
+        $cleanPhone = preg_replace('/\D+/', '', (string) $buyerPhone);
+
+        if ($cleanPhone !== '') {
+            $body['buyerPhone'] = $cleanPhone;
         }
 
         $response = $this->post('/api/v2/payment', $body);
