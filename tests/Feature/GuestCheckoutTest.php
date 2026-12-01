@@ -8,8 +8,10 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\TicketType;
 use App\Models\User;
+use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class GuestCheckoutTest extends TestCase
@@ -41,7 +43,18 @@ class GuestCheckoutTest extends TestCase
             ->assertDontSee('Login')
             ->assertDontSee('Daftar')
             ->assertDontSee('Profil')
-            ->assertDontSee('/admin');
+            ->assertDontSee('/admin')
+            ->assertSee(route('pages.support'))
+            ->assertSee('mailto:tiket@JUALTIKET.mapantekno.com')
+            ->assertSee('tel:+6285884123626')
+            ->assertSee('Cluster Atmosphere No 7, Banteran, Kec. Sumbang, Kabupaten Banyumas, Jawa Tengah 53183');
+
+        $this->get(route('pages.support'))
+            ->assertOk()
+            ->assertSee('Hubungi Support')
+            ->assertSee('mailto:tiket@JUALTIKET.mapantekno.com')
+            ->assertSee('tel:+6285884123626')
+            ->assertSee('Cluster Atmosphere No 7, Banteran, Kec. Sumbang, Kabupaten Banyumas, Jawa Tengah 53183');
 
         $this->get(route('admin.login'))
             ->assertOk()
@@ -220,13 +233,13 @@ class GuestCheckoutTest extends TestCase
     {
         $type = $this->ticketType();
         $buyer = $this->user(User::ROLE_CUSTOMER, 'release-test@example.test');
-        $order = app(\App\Services\OrderService::class)->create($buyer, [$type->id => 1]);
+        $order = app(OrderService::class)->create($buyer, [$type->id => 1]);
         $type->update(['reserved' => 0]);
 
         try {
-            app(\App\Services\OrderService::class)->release($order);
+            app(OrderService::class)->release($order);
             $this->fail('A reservation mismatch must prevent the order from being closed.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('order', $exception->errors());
         }
 

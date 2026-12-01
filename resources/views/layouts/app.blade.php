@@ -39,6 +39,12 @@
           <a href="{{ route('explore') }}" class="rounded-lg px-2.5 py-1.5 text-gray-600 transition hover:bg-brand-surface hover:text-brand">Jelajahi</a>
           <a href="{{ route('pages.faq') }}" class="rounded-lg px-2.5 py-1.5 text-gray-600 transition hover:bg-brand-surface hover:text-brand">FAQ</a>
         </nav>
+        <a href="{{ route('pages.support') }}" class="btn btn-primary !rounded-full !px-4 !py-2">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 13.5v-2a7.5 7.5 0 0 1 15 0v2M4.5 13.5H6a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-.5a3 3 0 0 1-3-3v-1a2 2 0 0 1 2-2Zm15 0H18a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h.5a3 3 0 0 0 3-3v-1a2 2 0 0 0-2-2ZM19.5 17.5c0 2-2 3.5-5 3.5" />
+          </svg>
+          <span>Support</span>
+        </a>
       </div>
 
     </div>
@@ -51,7 +57,7 @@
 
   <footer class="mt-auto border-t border-violet-100/70 bg-white/70">
     <div class="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8">
-      <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div class="sm:col-span-2 lg:col-span-1">
           <a href="{{ route('home') }}" class="flex items-center gap-2.5 text-lg font-extrabold text-brand">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-surface ring-1 ring-violet-100">
@@ -71,9 +77,38 @@
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400">Bantuan</h3>
           <ul class="mt-3 space-y-2.5 text-sm text-gray-600">
+            <li><a href="{{ route('pages.support') }}" class="transition hover:text-brand">Support</a></li>
             <li><a href="{{ route('pages.faq') }}" class="transition hover:text-brand">FAQ</a></li>
             <li><a href="{{ route('pages.refund') }}" class="transition hover:text-brand">Kebijakan Refund</a></li>
             <li><a href="{{ route('pages.terms') }}" class="transition hover:text-brand">Syarat & Ketentuan</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400">Kontak</h3>
+          <ul class="mt-3 space-y-2.5 text-sm text-gray-600">
+            <li class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="mt-0.5 h-4 w-4 shrink-0 text-brand">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8 6 8-6" />
+              </svg>
+              <a href="mailto:tiket@JUALTIKET.mapantekno.com" class="break-all transition hover:text-brand">tiket@JUALTIKET.mapantekno.com</a>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="mt-0.5 h-4 w-4 shrink-0 text-brand">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 4h3l2 5-2 1.5a15 15 0 0 0 5.5 5.5L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+              </svg>
+              <a href="tel:+6285884123626" class="transition hover:text-brand">+62 858-8412-3626</a>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="mt-0.5 h-4 w-4 shrink-0 text-brand">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <a href="https://www.google.com/maps/search/?api=1&amp;query=Cluster%20Atmosphere%20No%207%2C%20Banteran%2C%20Kec.%20Sumbang%2C%20Kabupaten%20Banyumas%2C%20Jawa%20Tengah%2053183"
+                 target="_blank" rel="noopener noreferrer" class="leading-relaxed transition hover:text-brand">
+                Cluster Atmosphere No 7, Banteran, Kec. Sumbang, Kabupaten Banyumas, Jawa Tengah 53183
+              </a>
+            </li>
           </ul>
         </div>
       </div>

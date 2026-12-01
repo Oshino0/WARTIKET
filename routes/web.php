@@ -47,7 +47,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::view('/syarat-ketentuan', 'pages.terms')->name('pages.terms');
 Route::view('/kebijakan-refund', 'pages.refund')->name('pages.refund');
 Route::view('/faq', 'pages.faq')->name('pages.faq');
-
+Route::view('/support', 'pages.support')->name('pages.support');
 
 /*
 |--------------------------------------------------------------------------
