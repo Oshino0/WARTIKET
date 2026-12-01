@@ -41,6 +41,18 @@ php artisan boost:install
 
 Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
 
+## iPaymu Sandbox (Guest Checkout)
+
+Guest checkout creates a pending order and reserves the selected tickets until the payment deadline. Tickets are issued and emailed only after the iPaymu callback signature, transaction status, amount, and reference are verified.
+
+1. Copy `.env.example` to `.env`, generate the Laravel key with `php artisan key:generate`, and configure the database.
+2. Set `IPAYMU_ENV=sandbox`, `IPAYMU_VA`, and `IPAYMU_API_KEY` from the iPaymu sandbox account. Leave `IPAYMU_BASE_URL` unset to use the sandbox endpoint.
+3. iPaymu must reach the callback over public HTTPS. For local testing, expose the app through a tunnel and set `APP_URL` to that public URL so the callback, return, and cancel routes are all reachable. If needed, set `IPAYMU_CALLBACK_URL` to `<public-url>/payment/ipaymu/callback` and register that exact callback URL in the iPaymu sandbox settings.
+4. Configure a real email transport and verified sender before testing ticket delivery. The example uses `MAIL_MAILER=log`, which deliberately prevents an order from being marked as sent; Resend can be enabled with `MAIL_MAILER=resend`, `RESEND_API_KEY`, and a verified `MAIL_FROM_ADDRESS`.
+5. Run `php artisan migrate`, start the app, complete a guest checkout, and pay through the iPaymu sandbox page. The payment callback must be reachable for the order to be verified and the e-ticket email to be sent.
+
+Use separate production credentials and the production endpoint only after sandbox testing. iPaymu production setup also requires the production domain and static IP to be registered. Do not commit `.env` or real credentials.
+
 ## Contributing
 
 Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).

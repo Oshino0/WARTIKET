@@ -90,13 +90,15 @@ class DirectCheckoutTest extends TestCase
 
         $order = Order::sole();
         $this->assertNull($order->user_id);
-        $this->assertSame(Order::PENDING_VERIFICATION, $order->status);
+        $this->assertSame(Order::PENDING, $order->status);
+        $this->assertNotNull($order->expires_at);
         $this->assertSame(2, $type->fresh()->reserved);
 
         $this->get(route('checkout.confirmation', $order->order_number))
             ->assertOk()
             ->assertSee($order->order_number)
-            ->assertSee('Menunggu verifikasi admin');
+            ->assertSee('Menunggu pembayaran')
+            ->assertSee('Bayar dengan iPaymu');
     }
 
     public function test_product_urls_use_numeric_ids_and_legacy_slugs_redirect(): void

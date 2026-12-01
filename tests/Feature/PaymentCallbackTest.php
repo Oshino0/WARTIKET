@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\GuestOrderTickets;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Payment;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class PaymentCallbackTest extends TestCase
@@ -27,7 +29,11 @@ class PaymentCallbackTest extends TestCase
             'ipaymu.va' => self::VA,
             'ipaymu.api_key' => 'test-key',
             'ipaymu.base_url' => 'https://sandbox.ipaymu.com',
+            'mail.default' => 'resend',
+            'services.resend.key' => 're_test_key',
+            'mail.from.address' => 'tickets@example.test',
         ]);
+        Mail::fake();
     }
 
     /** @return array{0: Order, 1: Payment, 2: TicketType} a pending order of 2 x Rp 100.000 with an open payment */
@@ -95,10 +101,12 @@ class PaymentCallbackTest extends TestCase
 
         $this->sendCallback($payment)->assertOk();
 
-        $this->assertSame(Order::PAID, $order->fresh()->status);
+        $this->assertSame(Order::SENT, $order->fresh()->status);
         $this->assertSame(Payment::PAID, $payment->fresh()->status);
         $this->assertSame(2, $type->fresh()->sold);
         $this->assertSame(0, $type->fresh()->reserved);
+        $this->assertDatabaseCount('tickets', 2);
+        Mail::assertSent(GuestOrderTickets::class, 1);
     }
 
     public function test_repeated_callbacks_do_not_double_count_sales(): void
@@ -109,7 +117,10 @@ class PaymentCallbackTest extends TestCase
         $this->sendCallback($payment)->assertOk();
         $this->sendCallback($payment)->assertOk()->assertJson(['result' => 'duplicate']);
 
+        $this->assertSame(Order::SENT, $payment->order->fresh()->status);
         $this->assertSame(2, $type->fresh()->sold);
+        $this->assertDatabaseCount('tickets', 2);
+        Mail::assertSent(GuestOrderTickets::class, 1);
     }
 
     public function test_amount_mismatch_with_i_paymu_does_not_pay_the_order(): void
@@ -142,8 +153,9 @@ class PaymentCallbackTest extends TestCase
 
         $this->sendCallback($payment)->assertOk()->assertJson(['result' => 'paid_late']);
 
-        $this->assertSame(Order::PAID, $order->fresh()->status);
+        $this->assertSame(Order::SENT, $order->fresh()->status);
         $this->assertSame(2, $type->fresh()->sold);
+        $this->assertDatabaseCount('tickets', 2);
     }
 
     public function test_late_payment_without_stock_is_kept_for_manual_refund(): void

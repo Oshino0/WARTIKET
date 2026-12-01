@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\TicketType;
-use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,12 +29,12 @@ class PaymentService
     /**
      * Create (or reuse) a payment attempt for a pending order and return the iPaymu checkout URL.
      */
-    public function start(Order $order, User $buyer): string
+    public function start(Order $order): string
     {
         $payment = DB::transaction(function () use ($order) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            if (! $locked->isPending() || $locked->expires_at->isPast()) {
+            if (! $locked->isPending() || ! $locked->expires_at || $locked->expires_at->isPast()) {
                 throw ValidationException::withMessages(['order' => 'Pesanan ini sudah tidak bisa dibayar.']);
             }
 
@@ -68,11 +67,11 @@ class PaymentService
         }
 
         // The HTTP call happens outside the transaction so no row locks are held while waiting on iPaymu.
-        $order->load('items');
+        $order->loadMissing(['items', 'user']);
         $hours = max(1, (int) ceil(now()->diffInMinutes($order->expires_at, false) / 60));
 
         try {
-            $session = $this->ipaymu->createRedirectPayment($order, $payment, $buyer, $hours);
+            $session = $this->ipaymu->createRedirectPayment($order, $payment, $hours);
         } catch (\Throwable $e) {
             $payment->update(['status' => Payment::FAILED]);
             Log::error('iPaymu payment creation failed', ['order' => $order->order_number, 'error' => $e->getMessage()]);
@@ -143,6 +142,10 @@ class PaymentService
 
             // Business rule 9: a payment is never processed twice. Late "pending/failed" repeats are ignored too.
             if ($payment->status === Payment::PAID) {
+                if ($order->status === Order::PAID) {
+                    DB::afterCommit(fn () => event(new OrderPaid($order)));
+                }
+
                 return 'duplicate';
             }
 

@@ -1,0 +1,6 @@
+simulation: guest-ipaymu
+routing: path
+mocks:
+  - name: iPaymu sandbox
+    routeKey: ipaymu
+    path: postman/mocks/ipaymu

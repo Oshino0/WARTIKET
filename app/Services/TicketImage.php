@@ -47,7 +47,7 @@ class TicketImage
                 ? $start->copy()->locale('id')->translatedFormat('d F Y').' | '.$start->format('H:i')
                 : 'Jadwal menyusul',
             'where' => (string) ($product?->location ?? ''),
-            'buyer' => (string) $order->buyer_name,
+            'buyer' => (string) ($order->buyer_name ?: $order->user?->name),
             'order' => (string) $order->order_number,
             'code' => (string) $ticket->ticket_code,
             'qr_token' => (string) $ticket->qr_token,

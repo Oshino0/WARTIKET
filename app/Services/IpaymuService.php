@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -16,8 +15,17 @@ use RuntimeException;
 class IpaymuService
 {
     /** @return array{session_id: string, url: string} */
-    public function createRedirectPayment(Order $order, Payment $payment, User $buyer, int $expiredHours): array
+    public function createRedirectPayment(Order $order, Payment $payment, int $expiredHours): array
     {
+        $order->loadMissing('user');
+        $buyerName = $order->buyer_name ?: $order->user?->name;
+        $buyerEmail = $order->buyer_email ?: $order->user?->email;
+        $buyerPhone = $order->buyer_phone ?: $order->user?->phone;
+
+        if (blank($buyerName) || blank($buyerEmail)) {
+            throw new RuntimeException('The order is missing buyer name or email required by iPaymu.');
+        }
+
         $products = $qty = $price = $description = [];
 
         foreach ($order->items as $item) {
@@ -52,14 +60,14 @@ class IpaymuService
             'notifyUrl' => config('ipaymu.callback_url') ?: route('payment.callback'),
             'cancelUrl' => $this->withOrder(config('ipaymu.cancel_url') ?: route('payment.cancel'), $order),
             'referenceId' => $payment->reference_id,
-            'buyerName' => $buyer->name,
-            'buyerEmail' => $buyer->email,
+            'buyerName' => $buyerName,
+            'buyerEmail' => $buyerEmail,
             'expired' => $expiredHours,
             'feeDirection' => config('ipaymu.fee_direction', 'MERCHANT'),
         ];
 
-        if ($buyer->phone) {
-            $body['buyerPhone'] = $buyer->phone;
+        if ($buyerPhone) {
+            $body['buyerPhone'] = $buyerPhone;
         }
 
         $response = $this->post('/api/v2/payment', $body);

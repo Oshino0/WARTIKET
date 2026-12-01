@@ -5,8 +5,7 @@ namespace App\Events;
 use App\Models\Order;
 
 /**
- * Fired (after the DB commit) once an order becomes paid.
- * Phase 5 listens to this to issue tickets and QR codes.
+ * Fired after the DB commit when an order is paid.
  */
 class OrderPaid
 {

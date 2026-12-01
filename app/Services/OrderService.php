@@ -51,8 +51,8 @@ class OrderService
             'buyer_name' => $name,
             'buyer_email' => $email,
             'buyer_phone' => $phone,
-            'status' => Order::PENDING_VERIFICATION,
-            'expires_at' => null,
+            'status' => Order::PENDING,
+            'expires_at' => now()->addMinutes($this->paymentWindowMinutes()),
         ]);
     }
 

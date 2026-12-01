@@ -72,6 +72,11 @@ Route::get('/checkout', [CheckoutController::class, 'review'])->name('checkout.r
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:6,1')->name('checkout.store');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])
     ->name('checkout.confirmation');
+Route::post('/checkout/{orderNumber}/pay', [PaymentController::class, 'payGuest'])
+    ->middleware('throttle:10,1')
+    ->name('checkout.pay');
+Route::get('/payment/success', [PaymentController::class, 'returned'])->name('payment.return');
+Route::get('/payment/cancel', [PaymentController::class, 'cancelled'])->name('payment.cancel');
 
 Route::middleware(['auth', EnsureRole::class.':customer'])->group(function () {
     Route::get('/orders', [Customer\OrderController::class, 'index'])->name('orders.index');
@@ -79,9 +84,6 @@ Route::middleware(['auth', EnsureRole::class.':customer'])->group(function () {
     Route::post('/orders/{orderNumber}/cancel', [Customer\OrderController::class, 'cancel'])->name('orders.cancel');
 
     Route::post('/orders/{orderNumber}/pay', [PaymentController::class, 'pay'])->name('orders.pay');
-    Route::get('/payment/success', [PaymentController::class, 'returned'])->name('payment.return');
-    Route::get('/payment/cancel', [PaymentController::class, 'cancelled'])->name('payment.cancel');
-
     Route::get('/profile', [Customer\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [Customer\ProfileController::class, 'update'])->name('profile.update');
 });

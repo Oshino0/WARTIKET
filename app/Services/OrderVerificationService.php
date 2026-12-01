@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class OrderVerificationService
 {
@@ -56,6 +57,70 @@ class OrderVerificationService
 
             $lockedOrder->update(['status' => Order::SENT]);
             AuditLog::record('order.guest_sent', $lockedOrder);
+        });
+    }
+
+    public function sendPaidTickets(Order $order): void
+    {
+        $this->ensureDeliverableMailer();
+
+        $paidOrder = DB::transaction(function () use ($order): ?Order {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($lockedOrder->status !== Order::PAID) {
+                return null;
+            }
+
+            $items = $lockedOrder->items()->orderBy('ticket_type_id')->get();
+            if ($items->isEmpty()) {
+                throw new RuntimeException('Paid order has no order items.');
+            }
+
+            $sequence = Ticket::whereIn('order_item_id', $items->pluck('id'))->count();
+
+            foreach ($items as $item) {
+                $existing = $item->tickets()->count();
+
+                for ($i = $existing; $i < $item->quantity; $i++) {
+                    do {
+                        $sequence++;
+                        $ticketCode = $lockedOrder->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
+                    } while (Ticket::where('ticket_code', $ticketCode)->exists());
+
+                    Ticket::create([
+                        'order_item_id' => $item->id,
+                        'ticket_code' => $ticketCode,
+                        'qr_token' => Str::random(48),
+                    ]);
+                }
+            }
+
+            $lockedOrder->load(['items.tickets', 'items.ticketType.product', 'user']);
+            $recipient = $lockedOrder->buyer_email ?: $lockedOrder->user?->email;
+
+            if (blank($recipient) || $lockedOrder->items->flatMap(fn ($item) => $item->tickets)->count() !== $items->sum('quantity')) {
+                throw new RuntimeException('Paid order is missing a buyer email or one or more tickets.');
+            }
+
+            return $lockedOrder;
+        });
+
+        if (! $paidOrder) {
+            return;
+        }
+
+        $recipient = $paidOrder->buyer_email ?: $paidOrder->user?->email;
+        Mail::to($recipient)->send(new GuestOrderTickets($paidOrder));
+
+        DB::transaction(function () use ($paidOrder): void {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($paidOrder->id);
+
+            if ($lockedOrder->status !== Order::PAID) {
+                return;
+            }
+
+            $lockedOrder->update(['status' => Order::SENT]);
+            AuditLog::record('order.paid_tickets_sent', $lockedOrder);
         });
     }
 

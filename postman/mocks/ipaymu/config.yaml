@@ -1,0 +1,8 @@
+name: ipaymu
+version: 1
+description: Local stand-in for the iPaymu v2 payment and transaction endpoints used by guest checkout.
+mockSrc: default.js
+port: 4011
+interceptRequests: true
+origin:
+  - sandbox.ipaymu.com

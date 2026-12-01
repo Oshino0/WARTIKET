@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\OrderPaid;
 use App\Mail\GuestOrderTickets;
 use App\Models\Category;
 use App\Models\Order;
@@ -116,7 +117,7 @@ class GuestCheckoutTest extends TestCase
             'services.resend.key' => 're_test_key',
             'mail.from.address' => 'tickets@example.test',
         ]);
-        [$order, $type] = $this->placeGuestOrder(quantity: 2);
+        [$order, $type] = $this->placeGuestOrder(quantity: 2, status: Order::PENDING_VERIFICATION);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
@@ -174,7 +175,7 @@ class GuestCheckoutTest extends TestCase
     {
         Mail::fake();
         config(['mail.default' => 'log']);
-        [$order, $type] = $this->placeGuestOrder();
+        [$order, $type] = $this->placeGuestOrder(status: Order::PENDING_VERIFICATION);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
@@ -195,7 +196,7 @@ class GuestCheckoutTest extends TestCase
             'mail.default' => 'resend',
             'services.resend.key' => null,
         ]);
-        [$order, $type] = $this->placeGuestOrder();
+        [$order, $type] = $this->placeGuestOrder(status: Order::PENDING_VERIFICATION);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
@@ -216,7 +217,7 @@ class GuestCheckoutTest extends TestCase
             'services.resend.key' => 're_test_key',
             'mail.from.address' => 'hello@example.com',
         ]);
-        [$order, $type] = $this->placeGuestOrder();
+        [$order, $type] = $this->placeGuestOrder(status: Order::PENDING_VERIFICATION);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
@@ -249,7 +250,7 @@ class GuestCheckoutTest extends TestCase
 
     public function test_admin_can_reject_guest_order_and_release_reserved_stock(): void
     {
-        [$order, $type] = $this->placeGuestOrder(quantity: 2);
+        [$order, $type] = $this->placeGuestOrder(quantity: 2, status: Order::PENDING_VERIFICATION);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
@@ -263,7 +264,72 @@ class GuestCheckoutTest extends TestCase
         $this->assertDatabaseCount('tickets', 0);
     }
 
-    private function placeGuestOrder(int $quantity = 1): array
+    public function test_paid_order_tickets_can_be_retried_without_duplicate_tickets(): void
+    {
+        Mail::fake();
+        [$order, $type] = $this->placeGuestOrder();
+        $order->update(['status' => Order::PAID]);
+
+        config(['mail.default' => 'log']);
+        try {
+            event(new OrderPaid($order));
+            $this->fail('A log-only mailer must not mark the e-tickets as sent.');
+        } catch (ValidationException) {
+            $this->assertSame(Order::PAID, $order->fresh()->status);
+            $this->assertDatabaseCount('tickets', 0);
+        }
+
+        config([
+            'mail.default' => 'resend',
+            'services.resend.key' => 're_test_key',
+            'mail.from.address' => 'tickets@example.test',
+        ]);
+        event(new OrderPaid($order));
+        event(new OrderPaid($order));
+
+        $this->assertSame(Order::SENT, $order->fresh()->status);
+        $this->assertSame(1, $type->fresh()->reserved, 'ticket delivery does not change stock reserved by payment settlement');
+        $this->assertDatabaseCount('tickets', 1);
+        Mail::assertSent(GuestOrderTickets::class, 1);
+    }
+
+    public function test_mail_failure_keeps_issued_ticket_for_a_safe_retry(): void
+    {
+        $mailFake = Mail::fake();
+        config([
+            'mail.default' => 'resend',
+            'services.resend.key' => 're_test_key',
+            'mail.from.address' => 'tickets@example.test',
+        ]);
+        [$order] = $this->placeGuestOrder();
+        $order->update(['status' => Order::PAID]);
+
+        Mail::shouldReceive('to')
+            ->once()
+            ->with($order->buyer_email)
+            ->andThrow(new \RuntimeException('Mail provider unavailable.'));
+
+        try {
+            event(new OrderPaid($order));
+            $this->fail('A failed email delivery must be reported for retry.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Mail provider unavailable.', $exception->getMessage());
+        }
+
+        $this->assertSame(Order::PAID, $order->fresh()->status);
+        $this->assertDatabaseCount('tickets', 1);
+        $ticketCode = $order->items()->first()->tickets()->first()->ticket_code;
+
+        Mail::swap($mailFake);
+        event(new OrderPaid($order));
+
+        $this->assertSame(Order::SENT, $order->fresh()->status);
+        $this->assertSame($ticketCode, $order->items()->first()->tickets()->first()->ticket_code);
+        $this->assertDatabaseCount('tickets', 1);
+        Mail::assertSent(GuestOrderTickets::class, 1);
+    }
+
+    private function placeGuestOrder(int $quantity = 1, string $status = Order::PENDING): array
     {
         $type = $this->ticketType();
         $this->post(route('checkout.store'), [
@@ -273,7 +339,12 @@ class GuestCheckoutTest extends TestCase
             'items' => [$type->id => $quantity],
         ])->assertRedirect();
 
-        return [Order::sole(), $type];
+        $order = Order::sole();
+        if ($status !== Order::PENDING) {
+            $order->update(['status' => $status]);
+        }
+
+        return [$order, $type];
     }
 
     private function ticketType(int $quota = 8): TicketType

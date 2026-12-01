@@ -1,0 +1,22 @@
+purpose:
+  stands_in_for: iPaymu v2 hosted payment creation and transaction status verification used by guest checkout.
+  unblocks: Exercise the application payment request and verified callback flow without sandbox credentials or a real charge.
+assumptions:
+  - id: redirect-payment-response
+    status: supported
+    claim: In the local simulation, guest checkout sends the modeled payment request and follows the mock's HTTP 200 response containing Data.SessionID and Data.Url.
+    reason: This was exercised end-to-end against the local stand-in. The result supports caller behavior only; iPaymu's live sandbox response remains unverified.
+    verification: On 2026-12-01, ran Laravel's OrderService and PaymentService against the local simulation. The mock logged POST /api/v2/payment with HTTP 200, and PaymentService returned the mock checkout URL. No real iPaymu credentials or provider request were used.
+    source: app/Services/IpaymuService.php; tests/Feature/GuestIpaymuCheckoutTest.php; postman/mocks/ipaymu/default.js; postman/simulations/guest-ipaymu/guest-ipaymu.sim.yaml; local run guest-ipaymu on 127.0.0.1:4010
+    updated_at: "2026-12-01"
+  - id: transaction-verification-response
+    status: supported
+    claim: In the local simulation, a paid callback's transaction lookup is checked against the order amount and reference before stock is sold and tickets are issued.
+    reason: The app made the modeled transaction request, validated the mock's response, and completed the payment path. The provider's actual status and amount behavior remains unverified.
+    verification: On 2026-12-01, the mock logged POST /api/v2/transaction with HTTP 200 after POST /api/v2/payment. The application returned paid, changed the order to sent, created one ticket, and changed stock from reserved to sold. This proves only the tested flow against this local mock.
+    source: app/Services/PaymentService.php; app/Services/OrderVerificationService.php; tests/Feature/PaymentCallbackTest.php; tests/Feature/GuestCheckoutTest.php; postman/mocks/ipaymu/default.js; local run guest-ipaymu on 127.0.0.1:4010
+    updated_at: "2026-12-01"
+fingerprints:
+  - date: "2026-12-01"
+    commit: "383c542ecd2f9285ae39ce1b302f87e20250a8a5 (dirty worktree)"
+    cli: "postman 1.85.0"

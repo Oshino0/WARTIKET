@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Services\IpaymuService;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
@@ -14,7 +15,19 @@ class PaymentController extends Controller
     {
         $order = $request->user()->orders()->where('order_number', $orderNumber)->firstOrFail();
 
-        return redirect()->away($payments->start($order, $request->user()));
+        return redirect()->away($payments->start($order));
+    }
+
+    public function payGuest(Request $request, string $orderNumber, PaymentService $payments)
+    {
+        abort_unless($request->session()->get('guest_order_number') === $orderNumber, 404);
+
+        $order = Order::query()
+            ->whereNull('user_id')
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
+
+        return redirect()->away($payments->start($order));
     }
 
     /**
@@ -25,12 +38,22 @@ class PaymentController extends Controller
     {
         $order = $this->ownOrder($request);
 
+        if ($order->user_id === null) {
+            return redirect()->route('checkout.confirmation', $order->order_number);
+        }
+
         return redirect()->route('orders.show', ['orderNumber' => $order->order_number, 'checking' => 1]);
     }
 
     public function cancelled(Request $request)
     {
         $order = $this->ownOrder($request);
+
+        if ($order->user_id === null) {
+            return redirect()
+                ->route('checkout.confirmation', $order->order_number)
+                ->with('status', 'Pembayaran belum selesai. Kamu bisa mencoba lagi sebelum batas waktu pesanan.');
+        }
 
         return redirect()
             ->route('orders.show', $order->order_number)
@@ -75,8 +98,19 @@ class PaymentController extends Controller
 
     private function ownOrder(Request $request)
     {
+        $orderNumber = (string) $request->query('order');
+
+        if ($request->session()->get('guest_order_number') === $orderNumber) {
+            return Order::query()
+                ->whereNull('user_id')
+                ->where('order_number', $orderNumber)
+                ->firstOrFail();
+        }
+
+        abort_unless($request->user(), 404);
+
         return $request->user()->orders()
-            ->where('order_number', (string) $request->query('order'))
+            ->where('order_number', $orderNumber)
             ->firstOrFail();
     }
 }

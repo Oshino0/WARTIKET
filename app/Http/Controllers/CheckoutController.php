@@ -73,7 +73,8 @@ class CheckoutController extends Controller
     {
         abort_unless($request->session()->get('guest_order_number') === $orderNumber, 404);
 
-        $order = Order::with(['items.tickets'])
+        $order = Order::with(['items.tickets', 'payments' => fn ($query) => $query->latest('id')])
+            ->whereNull('user_id')
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
