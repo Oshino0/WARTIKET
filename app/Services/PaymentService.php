@@ -274,14 +274,14 @@ class PaymentService
         }
     }
 
-    /** iPaymu status codes: 1 success, 6 success-unsettled, 0 pending, -2 expired, 2/4/5 cancelled/error/failed. */
+    /** iPaymu status codes: 1 success, 6 success-unsettled, 7 escrow, 0 pending, -2 expired, 2/4/5 cancelled/error/failed. */
     private function outcome(int $code): string
     {
         return match ($code) {
-            1, 6 => 'paid',
+            1, 6, 7 => 'paid',
             -2 => 'expired',
             2, 4, 5 => 'failed',
-            default => 'pending', // 0 pending, 7 escrow, 3 refund (refunds are out of MVP scope)
+            default => 'pending', // 0 pending, 3 refund (refunds are out of MVP scope)
         };
     }
 }
