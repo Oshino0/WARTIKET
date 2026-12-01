@@ -190,9 +190,11 @@ class IpaymuService
 
                 if (str_contains($baseHost, 'sandbox')) {
                     $hosts[] = 'sandbox.ipaymu.com';
+                    $hosts[] = 'sandbox-payment.ipaymu.com';
                     $hosts[] = 'checkout-sandbox.ipaymu.com';
                 } else {
                     $hosts[] = 'my.ipaymu.com';
+                    $hosts[] = 'payment.ipaymu.com';
                     $hosts[] = 'checkout.ipaymu.com';
                 }
             }
