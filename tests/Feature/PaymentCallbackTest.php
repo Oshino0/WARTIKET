@@ -145,6 +145,71 @@ class PaymentCallbackTest extends TestCase
         $this->assertSame(Order::PENDING, $order->fresh()->status);
     }
 
+
+    public function test_callback_with_missing_transaction_id_is_flagged_without_calling_gateway(): void
+    {
+        [$order, $payment, $type] = $this->pendingOrder();
+
+        $this->sendCallback($payment, override: ['trx_id' => ''])->assertOk()
+            ->assertJson(['result' => 'missing_transaction_id']);
+
+        Http::assertNothingSent();
+        $this->assertSame(Order::PENDING, $order->fresh()->status);
+        $this->assertSame(Payment::PENDING, $payment->fresh()->status);
+        $this->assertTrue($payment->fresh()->needs_review);
+        $this->assertSame(0, $type->fresh()->sold);
+    }
+
+
+    public function test_callback_cannot_use_a_valid_session_to_override_a_wrong_reference(): void
+    {
+        [$order, $payment, $type] = $this->pendingOrder();
+        $payment->update(['session_id' => 'SESSION1']);
+
+        $this->sendCallback($payment, override: ['reference_id' => 'WRONG-REFERENCE'])->assertOk()
+            ->assertJson(['result' => 'reference_mismatch']);
+
+        Http::assertNothingSent();
+        $this->assertSame(Order::PENDING, $order->fresh()->status);
+        $this->assertTrue($payment->fresh()->needs_review);
+        $this->assertSame(0, $type->fresh()->sold);
+    }
+
+    public function test_callback_session_must_match_the_created_checkout_session(): void
+    {
+        [$order, $payment, $type] = $this->pendingOrder();
+        $payment->update(['session_id' => 'EXPECTED-SESSION']);
+
+        $this->sendCallback($payment, override: ['sid' => 'OTHER-SESSION'])->assertOk()
+            ->assertJson(['result' => 'session_mismatch']);
+
+        Http::assertNothingSent();
+        $this->assertSame(Order::PENDING, $order->fresh()->status);
+        $this->assertTrue($payment->fresh()->needs_review);
+        $this->assertSame(0, $type->fresh()->sold);
+    }
+
+    public function test_same_gateway_transaction_cannot_pay_two_different_orders(): void
+    {
+        [$order, $payment, $type] = $this->pendingOrder();
+        $otherOrder = app(OrderService::class)->create($order->user, [$type->id => 1]);
+        Payment::create([
+            'order_id' => $otherOrder->id,
+            'reference_id' => $otherOrder->order_number . '-1',
+            'transaction_id' => '12345',
+            'amount' => $otherOrder->total,
+            'status' => Payment::PENDING,
+            'provider' => 'ipaymu',
+        ]);
+        $this->fakeCheck();
+
+        $this->sendCallback($payment)->assertOk()->assertJson(['result' => 'duplicate_transaction']);
+
+        $this->assertSame(Order::PENDING, $order->fresh()->status);
+        $this->assertTrue($payment->fresh()->needs_review);
+        $this->assertSame(0, $type->fresh()->sold);
+    }
+
     public function test_late_payment_is_honoured_when_stock_is_still_free(): void
     {
         [$order, $payment, $type] = $this->pendingOrder();

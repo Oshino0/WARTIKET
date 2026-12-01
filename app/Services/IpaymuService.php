@@ -66,20 +66,35 @@ class IpaymuService
             'feeDirection' => config('ipaymu.fee_direction', 'MERCHANT'),
         ];
 
-        $cleanPhone = preg_replace('/\D+/', '', (string) $buyerPhone);
+        // Keep an international '+' prefix while stripping spaces, brackets and dashes.
+        // iPaymu accepts buyerPhone as a string; converting +62 to 62 is unnecessary
+        // and can make the stored contact format inconsistent with the checkout form.
+        $rawPhone = trim((string) $buyerPhone);
+        $phonePrefix = str_starts_with($rawPhone, '+') ? '+' : '';
+        $cleanPhone = $phonePrefix . preg_replace('/\D+/', '', $rawPhone);
 
         if ($cleanPhone !== '') {
             $body['buyerPhone'] = $cleanPhone;
         }
 
         $response = $this->post('/api/v2/payment', $body);
+        $sessionId = data_get($response, 'Data.SessionID');
         $url = data_get($response, 'Data.Url');
 
-        if ((int) data_get($response, 'Status') !== 200 || ! $url) {
+        if ((int) data_get($response, 'Status') !== 200 || blank($sessionId) || blank($url)) {
             throw new RuntimeException('iPaymu rejected the payment request: ' . json_encode(Arr::only($response, ['Status', 'Message'])));
         }
 
-        return ['session_id' => (string) data_get($response, 'Data.SessionID'), 'url' => $url];
+        // Never redirect customers to an unexpected host if the gateway response is malformed.
+        $checkoutUrl = parse_url((string) $url);
+        $gatewayHost = parse_url((string) config('ipaymu.base_url'), PHP_URL_HOST);
+        if (($checkoutUrl['scheme'] ?? null) !== 'https'
+            || empty($checkoutUrl['host'])
+            || ! hash_equals(strtolower((string) $gatewayHost), strtolower((string) $checkoutUrl['host']))) {
+            throw new RuntimeException('iPaymu returned an invalid checkout URL.');
+        }
+
+        return ['session_id' => (string) $sessionId, 'url' => (string) $url];
     }
 
     /**
@@ -88,7 +103,12 @@ class IpaymuService
      */
     public function checkTransaction(string|int $transactionId): array
     {
-        $response = $this->post('/api/v2/transaction', ['transactionId' => (string) $transactionId]);
+        $transactionId = trim((string) $transactionId);
+        if ($transactionId === '') {
+            throw new RuntimeException('A transaction ID is required to verify an iPaymu payment.');
+        }
+
+        $response = $this->post('/api/v2/transaction', ['transactionId' => $transactionId]);
 
         if ((int) data_get($response, 'Status') !== 200 || ! is_array(data_get($response, 'Data'))) {
             throw new RuntimeException('iPaymu transaction check failed: ' . json_encode(Arr::only($response, ['Status', 'Message'])));
@@ -107,7 +127,7 @@ class IpaymuService
         $signature = strtolower(trim((string) $signature));
         $secret = (string) config('ipaymu.va');
 
-        if ($signature === '' || $secret === '') {
+        if (! preg_match('/\A[a-f0-9]{64}\z/i', $signature) || $secret === '') {
             return false;
         }
 
@@ -115,8 +135,15 @@ class IpaymuService
 
         foreach ([$payload, $this->normalise($payload)] as $candidate) {
             ksort($candidate);
-            $expected = hash_hmac('sha256', json_encode($candidate), $secret); // default flags escape "/" as "\/" like the docs require
 
+            try {
+                // Default json_encode flags escape forward slashes as required by iPaymu's PHP example.
+                $json = json_encode($candidate, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                return false;
+            }
+
+            $expected = hash_hmac('sha256', $json, $secret);
             if (hash_equals($expected, $signature)) {
                 return true;
             }
@@ -154,7 +181,36 @@ class IpaymuService
 
     private function withOrder(string $url, Order $order): string
     {
-        return $url . (str_contains($url, '?') ? '&' : '?') . 'order=' . urlencode($order->order_number);
+        $parts = parse_url($url);
+        if ($parts === false) {
+            throw new RuntimeException('The configured iPaymu return URL is invalid.');
+        }
+
+        parse_str($parts['query'] ?? '', $query);
+        $query['order'] = $order->order_number;
+
+        $result = '';
+        if (isset($parts['scheme'])) {
+            $result .= $parts['scheme'] . '://';
+        }
+        if (isset($parts['user'])) {
+            $result .= $parts['user'];
+            if (isset($parts['pass'])) {
+                $result .= ':' . $parts['pass'];
+            }
+            $result .= '@';
+        }
+        $result .= $parts['host'] ?? '';
+        if (isset($parts['port'])) {
+            $result .= ':' . $parts['port'];
+        }
+        $result .= $parts['path'] ?? '';
+        $result .= '?' . http_build_query($query);
+        if (isset($parts['fragment'])) {
+            $result .= '#' . $parts['fragment'];
+        }
+
+        return $result;
     }
 
     /** Signed POST. The signature is computed over the exact JSON string that is sent. */
@@ -167,7 +223,10 @@ class IpaymuService
             throw new RuntimeException('iPaymu credentials are not configured (IPAYMU_VA / IPAYMU_API_KEY).');
         }
 
-        $json = json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = json_encode(
+            $body,
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+        );
         $stringToSign = 'POST:' . $va . ':' . strtolower(hash('sha256', $json)) . ':' . $apiKey;
 
         $response = Http::withHeaders([
@@ -178,8 +237,15 @@ class IpaymuService
             ->acceptJson()
             ->timeout((int) config('ipaymu.timeout', 20))
             ->withBody($json, 'application/json')
-            ->post(config('ipaymu.base_url') . $path);
+            ->post(rtrim((string) config('ipaymu.base_url'), '/') . $path);
 
-        return $response->json() ?? [];
+        $response->throw();
+        $decoded = $response->json();
+
+        if (! is_array($decoded)) {
+            throw new RuntimeException('iPaymu returned an invalid JSON response.');
+        }
+
+        return $decoded;
     }
 }

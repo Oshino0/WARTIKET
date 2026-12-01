@@ -93,6 +93,12 @@ class PaymentService
     public function handleCallback(array $payload): string
     {
         $reference = $payload['reference_id'] ?? $payload['referenceId'] ?? null;
+        $alternateReference = $payload['referenceId'] ?? $payload['reference_id'] ?? null;
+
+        if ($reference && $alternateReference && ! hash_equals((string) $reference, (string) $alternateReference)) {
+            Log::warning('iPaymu callback contains conflicting references');
+            return 'reference_mismatch';
+        }
 
         $payment = $reference ? Payment::where('reference_id', $reference)->first() : null;
         if (! $payment && ! empty($payload['sid'])) {
@@ -105,32 +111,62 @@ class PaymentService
             return 'ignored';
         }
 
+        // A session lookup is only a fallback; it must never override a supplied reference.
+        if ($reference && ! hash_equals((string) $payment->reference_id, (string) $reference)) {
+            $this->flagForReview($payment->id, 'Reference ID callback tidak cocok dengan pembayaran.');
+            return 'reference_mismatch';
+        }
+
+        // If both identifiers are present, they must describe the same checkout attempt.
+        if (! empty($payload['sid']) && $payment->session_id
+            && ! hash_equals((string) $payment->session_id, (string) $payload['sid'])) {
+            $this->flagForReview($payment->id, 'Session ID callback tidak cocok dengan sesi pembayaran.');
+            return 'session_mismatch';
+        }
+
         $claimed = $this->outcome((int) ($payload['transaction_status_code'] ?? $payload['status_code'] ?? 0));
 
         if ($claimed !== 'paid') {
             return $this->apply($payment->id, $claimed, $payload);
         }
 
-        // A "paid" claim grants tickets, so confirm status and amount with iPaymu itself (PRD 5 step 11).
-        $tx = $this->ipaymu->checkTransaction((string) ($payload['trx_id'] ?? ''));
+        // A paid callback must contain a transaction ID. A signed but incomplete callback
+        // cannot safely grant tickets and should not trigger endless gateway retries.
+        $transactionId = trim((string) ($payload['trx_id'] ?? ''));
+        if ($transactionId === '') {
+            $this->flagForReview($payment->id, 'Callback pembayaran tidak menyertakan transaction ID.');
+            return 'missing_transaction_id';
+        }
+
+        // A "paid" claim grants tickets, so confirm status, amount and session with iPaymu itself.
+        $tx = $this->ipaymu->checkTransaction($transactionId);
 
         $confirmed = $this->outcome((int) ($tx['Status'] ?? -99));
         $expectedAmount = (int) round((float) $payment->amount);
-        $txAmount = isset($tx['Amount']) ? (int) round((float) $tx['Amount']) : null;
-        $txSubTotal = isset($tx['SubTotal']) ? (int) round((float) $tx['SubTotal']) : null;
+        // The transaction-check endpoint documents Amount as the gross transaction amount.
+        $receivedAmount = $tx['Amount'] ?? $tx['Total'] ?? null;
+        $txAmount = is_numeric($receivedAmount) ? (int) round((float) $receivedAmount) : null;
+        $amountMatches = $txAmount !== null && $txAmount === $expectedAmount;
 
-        $amountMatches = ($txAmount !== null && $txAmount === $expectedAmount)
-            || ($txSubTotal !== null && $txSubTotal === $expectedAmount);
-        $referenceMatches = empty($tx['ReferenceId']) || $tx['ReferenceId'] === $payment->reference_id;
+        $gatewayReference = $tx['ReferenceId'] ?? null;
+        $referenceMatches = blank($gatewayReference) || hash_equals((string) $payment->reference_id, (string) $gatewayReference);
 
-        if ($confirmed === 'paid' && ! ($amountMatches && $referenceMatches)) {
-            $payment->update([
-                'needs_review' => true,
-                'review_note' => 'Nominal atau referensi dari iPaymu tidak cocok dengan pesanan.',
+        $gatewaySession = $tx['SessionId'] ?? $tx['SessionID'] ?? null;
+        $sessionMatches = blank($payment->session_id) || blank($gatewaySession)
+            || hash_equals((string) $payment->session_id, (string) $gatewaySession);
+
+        $gatewayTransactionId = $tx['TransactionId'] ?? null;
+        $transactionMatches = blank($gatewayTransactionId)
+            || hash_equals($transactionId, (string) $gatewayTransactionId);
+
+        if ($confirmed === 'paid' && ! ($amountMatches && $referenceMatches && $sessionMatches && $transactionMatches)) {
+            $this->flagForReview($payment->id, 'Nominal, referensi, sesi, atau transaction ID dari iPaymu tidak cocok dengan pesanan.', [
+                'expected' => $expectedAmount,
+                'received' => $receivedAmount,
+                'transaction_id' => $transactionId,
             ]);
-            AuditLog::record('payment.mismatch', $payment, ['expected' => $payment->amount, 'received' => $tx['Amount'] ?? null]);
 
-            return 'mismatch'; // answered 200: retrying the same data will not change the outcome
+            return 'mismatch'; // acknowledged: retrying identical data cannot repair a mismatch
         }
 
         return $this->apply($payment->id, $confirmed, $payload);
@@ -152,6 +188,16 @@ class PaymentService
                 }
 
                 return 'duplicate';
+            }
+
+            if ($outcome === 'paid') {
+                $trx = trim((string) ($payload['trx_id'] ?? ''));
+                if ($trx !== '' && Payment::where('transaction_id', $trx)->where('id', '!=', $payment->id)->exists()) {
+                    $this->flag($payment, 'Transaction ID iPaymu sudah digunakan oleh pembayaran lain. Perlu ditinjau.');
+                    $payment->save();
+                    AuditLog::record('payment.duplicate_transaction_id', $payment, ['transaction_id' => $trx]);
+                    return 'duplicate_transaction';
+                }
             }
 
             $this->record($payment, $payload);
@@ -268,6 +314,20 @@ class PaymentService
     {
         $payment->needs_review = true;
         $payment->review_note = $note;
+    }
+
+    private function flagForReview(int $paymentId, string $note, array $context = []): void
+    {
+        DB::transaction(function () use ($paymentId, $note, $context) {
+            $payment = Payment::whereKey($paymentId)->lockForUpdate()->first();
+            if (! $payment) {
+                return;
+            }
+
+            $this->flag($payment, $note);
+            $payment->save();
+            AuditLog::record('payment.mismatch', $payment, $context);
+        });
     }
 
     private function paidAt(array $payload): Carbon
