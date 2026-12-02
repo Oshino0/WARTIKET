@@ -155,6 +155,18 @@ class PaymentService
         $txAmount = is_numeric($receivedAmount) ? (int) round((float) $receivedAmount) : null;
         $amountMatches = $txAmount !== null && $txAmount === $expectedAmount;
 
+        // Some channels add a buyer-side fee, so the gross amount is higher than the order total.
+        // Accept that only when the signed callback says the base amount equals the order total
+        // and iPaymu's own transaction check confirms the same gross amount the callback reported.
+        if (! $amountMatches && $txAmount !== null) {
+            $payloadBase = is_numeric($payload['sub_total'] ?? null) ? (int) round((float) $payload['sub_total']) : null;
+            $payloadGross = is_numeric($payload['amount'] ?? null) ? (int) round((float) $payload['amount']) : null;
+
+            $amountMatches = $payloadBase === $expectedAmount
+                && $payloadGross === $txAmount
+                && $txAmount >= $expectedAmount;
+        }
+
         $gatewayReference = $tx['ReferenceId'] ?? null;
         $referenceMatches = blank($gatewayReference) || hash_equals((string) $payment->reference_id, (string) $gatewayReference);
 
@@ -167,6 +179,13 @@ class PaymentService
             || hash_equals($transactionId, (string) $gatewayTransactionId);
 
         if ($confirmed === 'paid' && ! ($amountMatches && $referenceMatches && $sessionMatches && $transactionMatches)) {
+            Log::warning('iPaymu paid callback did not match order', [
+                'payment_id' => $payment->id,
+                'expected' => $expectedAmount,
+                'matches' => compact('amountMatches', 'referenceMatches', 'sessionMatches', 'transactionMatches'),
+                'gateway' => Arr::only($tx, ['Amount', 'Total', 'SubTotal', 'Fee', 'Status', 'ReferenceId', 'SessionId', 'SessionID', 'TransactionId']),
+            ]);
+
             $this->flagForReview($payment->id, 'Nominal, referensi, sesi, atau transaction ID dari iPaymu tidak cocok dengan pesanan.', [
                 'expected' => $expectedAmount,
                 'received' => $receivedAmount,
