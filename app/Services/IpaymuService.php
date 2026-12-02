@@ -71,10 +71,10 @@ class IpaymuService
         // and can make the stored contact format inconsistent with the checkout form.
         $rawPhone = trim((string) $buyerPhone);
         $phonePrefix = str_starts_with($rawPhone, '+') ? '+' : '';
-        $cleanPhone = $phonePrefix . preg_replace('/\D+/', '', $rawPhone);
+        $phoneDigits = preg_replace('/\D+/', '', $rawPhone);
 
-        if ($cleanPhone !== '') {
-            $body['buyerPhone'] = $cleanPhone;
+        if ($phoneDigits !== '') {
+            $body['buyerPhone'] = $phonePrefix . $phoneDigits;
         }
 
         $response = $this->post('/api/v2/payment', $body);

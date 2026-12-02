@@ -79,6 +79,31 @@ class GuestIpaymuCheckoutTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_phone_without_digits_is_omitted_from_ipaymu_request(): void
+    {
+        Http::fake([
+            '*/api/v2/payment' => Http::response([
+                'Status' => 200,
+                'Data' => [
+                    'SessionID' => 'session-123',
+                    'Url' => 'https://sandbox.ipaymu.com/payment/session-123',
+                ],
+            ]),
+        ]);
+
+        $order = $this->placeOrder($this->ticketType());
+        $order->update(['buyer_phone' => '+abc']);
+
+        $this->post(route('checkout.pay', $order->order_number))
+            ->assertRedirect('https://sandbox.ipaymu.com/payment/session-123');
+
+        Http::assertSent(function (ClientRequest $request): bool {
+            $payload = json_decode($request->body(), true);
+
+            return ! array_key_exists('buyerPhone', $payload);
+        });
+    }
+
     public function test_guest_cannot_pay_or_return_to_an_order_not_in_their_session(): void
     {
         Http::fake();
