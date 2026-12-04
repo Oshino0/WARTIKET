@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 /** Revenue figures for one EO. Commission uses each order's own snapshotted rate. */
 class EoReport
 {
-    public const PAID_STATUSES = [Order::PAID, Order::SENT];
+    public const PAID_STATUSES = Order::REVENUE_STATUSES;
 
     /** @return array{gross: float, commission: float, net: float, orders: int} */
     public static function summary(int $eoId, ?string $from = null, ?string $to = null, ?string $source = null): array
@@ -41,7 +41,7 @@ class EoReport
         return Order::ownedBy($eoId)
             ->with(['user', 'items.ticketType'])
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when(in_array($request->query('source'), ['online', 'ots'], true), fn ($q) => $q->where('source', $request->query('source')))
+            ->when(in_array($request->query('source'), ['online', 'ots', 'upgrade'], true), fn ($q) => $q->where('source', $request->query('source')))
             ->when($request->query('product_id'), fn ($q, $id) => $q->whereHas('items.ticketType', fn ($t) => $t->withTrashed()->where('product_id', $id)))
             ->when($request->query('day'), fn ($q, $day) => $q->whereHas('items.ticketType', fn ($t) => $t->withTrashed()
                 ->where(fn ($w) => $w->whereDate('valid_date', $day)->orWhere('pass_type', 'full'))))

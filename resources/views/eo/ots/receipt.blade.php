@@ -15,7 +15,7 @@
 
     <ul class="mt-3 space-y-1 border-y border-dashed border-gray-300 py-3">
       @foreach ($order->items as $item)
-        <li class="flex justify-between gap-2"><span>{{ $item->ticket_type_name_snapshot }} ×{{ $item->quantity }}</span><span>{{ \App\Support\Money::rp($item->line_total) }}</span></li>
+        <li class="flex justify-between gap-2"><span>{{ $order->source === 'upgrade' ? 'Upgrade ke ' : '' }}{{ $item->ticket_type_name_snapshot }} ×{{ $item->quantity }}</span><span>{{ \App\Support\Money::rp($item->line_total) }}</span></li>
       @endforeach
       <li class="flex justify-between pt-1 font-bold"><span>Total ({{ $order->payments->first()?->payment_method }})</span><span>{{ \App\Support\Money::rp($order->total) }}</span></li>
       @php $cash = $order->payments->first()?->callback_payload; @endphp
@@ -45,7 +45,7 @@
     @if ($order->buyer_email)
       <form action="{{ route('eo.ots.email', $order) }}" method="POST">@csrf<button class="btn btn-ghost">Kirim ulang email</button></form>
     @endif
-    <a href="{{ route('eo.ots.index') }}" class="btn btn-ghost">Penjualan baru</a>
+    <a href="{{ route($order->source === 'upgrade' ? 'eo.upgrade.index' : 'eo.ots.index') }}" class="btn btn-ghost">{{ $order->source === 'upgrade' ? 'Upgrade lain' : 'Penjualan baru' }}</a>
   </div>
 </body>
 </html>

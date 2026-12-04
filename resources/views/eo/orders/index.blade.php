@@ -22,9 +22,10 @@
       @endforeach
     </select>
     <select name="source" class="input" aria-label="Sumber">
-      <option value="">Online &amp; OTS</option>
+      <option value="">Semua sumber</option>
       <option value="online" @selected(request('source') === 'online')>Online</option>
       <option value="ots" @selected(request('source') === 'ots')>On The Spot</option>
+      <option value="upgrade" @selected(request('source') === 'upgrade')>Upgrade</option>
     </select>
     <div class="flex gap-2 sm:col-span-2 lg:col-span-6">
       <button class="btn btn-primary">Terapkan filter</button>
@@ -42,7 +43,7 @@
             <td class="td">{{ $order->buyer_name ?? $order->user?->name }}<br><span class="text-xs text-gray-500">{{ $order->buyer_email ?? $order->user?->email }}</span></td>
             <td class="td">{{ $order->items->sum('quantity') }}</td>
             <td class="td text-right">{{ \App\Support\Money::rp($order->total) }}</td>
-            <td class="td"><span class="rounded-full px-2 py-0.5 text-xs {{ $order->source === 'ots' ? 'bg-amber-50 text-amber-800' : 'bg-brand-surface text-brand' }}">{{ $order->source === 'ots' ? 'OTS' : 'Online' }}</span></td>
+            <td class="td"><span class="rounded-full px-2 py-0.5 text-xs {{ $order->source === 'ots' ? 'bg-amber-50 text-amber-800' : 'bg-brand-surface text-brand' }}">{{ ['ots' => 'OTS', 'upgrade' => 'Upgrade'][$order->source] ?? 'Online' }}</span></td>
             <td class="td text-gray-500">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</td>
             <td class="td"><x-status-badge :order="$order" /></td>
             <td class="td text-right"><a href="{{ route('eo.orders.show', $order) }}" class="btn btn-ghost !py-1">Detail</a></td>

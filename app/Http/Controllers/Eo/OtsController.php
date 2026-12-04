@@ -111,7 +111,7 @@ class OtsController extends Controller
     private function authorizeOtsOrder(Order $order): void
     {
         $this->authorizeOwner($order->eo_id);
-        abort_unless($order->source === 'ots', 404);
+        abort_unless(in_array($order->source, ['ots', 'upgrade'], true), 404);
         // Gate staff only reopen their own sales; the EO sees everything.
         abort_if(auth()->user()->isEoStaff() && $order->sold_by !== auth()->id(), 404);
     }

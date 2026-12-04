@@ -27,7 +27,7 @@ class OrderController extends Controller
     public function show(Order $order)
     {
         $this->authorizeOwner($order->eo_id);
-        $order->load(['user', 'items.tickets.checkins', 'items.ticketType.product']);
+        $order->load(['user', 'items.tickets.checkins', 'items.tickets.upgradedFrom', 'items.tickets.upgradedTo', 'items.ticketType.product']);
 
         return view('eo.orders.show', compact('order'));
     }

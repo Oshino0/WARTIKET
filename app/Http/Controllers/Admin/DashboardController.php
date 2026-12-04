@@ -14,7 +14,7 @@ class DashboardController extends Controller
     {
         return view('admin.dashboard', [
             'stats' => [
-                'revenue' => Order::whereIn('status', [Order::PAID, Order::SENT])->sum('total'),
+                'revenue' => Order::whereIn('status', Order::REVENUE_STATUSES)->sum('total'),
                 'orders' => Order::count(),
                 'pending' => Order::pending()->count(),
                 'pending_verification' => Order::where('status', Order::PENDING_VERIFICATION)->count(),

@@ -24,6 +24,12 @@ class Order extends Model
 
     public const REFUNDED = 'refunded';
 
+    /** Set on the original order once every ticket in it has been upgraded. */
+    public const UPGRADED = 'upgraded';
+
+    /** Orders whose money counts as revenue. An upgraded order was paid in full before the upgrade. */
+    public const REVENUE_STATUSES = [self::PAID, self::SENT, self::UPGRADED];
+
     public const LABELS = [
         self::PENDING => 'Menunggu pembayaran',
         self::PENDING_VERIFICATION => 'Menunggu verifikasi',
@@ -33,6 +39,7 @@ class Order extends Model
         self::EXPIRED => 'Kedaluwarsa',
         self::CANCELLED => 'Dibatalkan',
         self::REFUNDED => 'Dana dikembalikan',
+        self::UPGRADED => 'Di-upgrade',
     ];
 
     protected $fillable = [

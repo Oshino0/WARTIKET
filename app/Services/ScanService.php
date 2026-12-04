@@ -50,7 +50,7 @@ class ScanService
         $type = $item->ticketType;
         $info = $this->describe($ticket);
 
-        if (! in_array($order->status, [Order::PAID, Order::SENT], true)) {
+        if (! in_array($order->status, Order::REVENUE_STATUSES, true)) {
             return $this->respond($operator, $ticket, self::INVALID, 'Tiket Tidak Valid', 'Pembayaran belum lunas atau pesanan dibatalkan.', $device, $info);
         }
 

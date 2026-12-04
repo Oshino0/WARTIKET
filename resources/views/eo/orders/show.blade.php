@@ -51,6 +51,8 @@
               <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <div>
                   <p class="font-mono font-medium">{{ $ticket->ticket_code }}</p>
+                  @if ($ticket->upgradedFrom)<p class="text-xs text-violet-700">Hasil upgrade dari {{ $ticket->upgradedFrom->ticket_code }}</p>@endif
+                  @if ($ticket->upgradedTo)<p class="text-xs text-violet-700">Diganti oleh {{ $ticket->upgradedTo->ticket_code }}</p>@endif
                   <p class="text-xs text-gray-500">{{ $item->ticket_type_name_snapshot }}@if ($item->ticketType?->pass_type === 'daily') • {{ $item->ticketType->valid_date?->translatedFormat('d M Y') }}@elseif ($item->ticketType?->pass_type === 'full') • semua hari @endif</p>
                 </div>
                 <div class="flex flex-wrap justify-end gap-1">

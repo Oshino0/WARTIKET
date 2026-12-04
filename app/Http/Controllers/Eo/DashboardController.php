@@ -19,7 +19,7 @@ class DashboardController extends Controller
             return view('eo.dashboard', ['stats' => null, 'recent' => collect()]);
         }
 
-        $paid = [Order::PAID, Order::SENT];
+        $paid = Order::REVENUE_STATUSES;
         $typeIds = TicketType::withTrashed()->whereHas('product', fn ($q) => $q->withTrashed()->ownedBy($eoId));
 
         return view('eo.dashboard', [

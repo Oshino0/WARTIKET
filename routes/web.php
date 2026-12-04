@@ -147,6 +147,10 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
     Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
     Route::post('scan/check', [Eo\ScanController::class, 'check'])->middleware('throttle:240,1')->name('scan.check');
 
+    Route::get('upgrade', [Eo\UpgradeController::class, 'index'])->name('upgrade.index');
+    Route::get('upgrade/{ticket}', [Eo\UpgradeController::class, 'show'])->name('upgrade.show');
+    Route::post('upgrade/{ticket}', [Eo\UpgradeController::class, 'store'])->middleware('throttle:60,1')->name('upgrade.store');
+
     Route::get('ots', [Eo\OtsController::class, 'index'])->name('ots.index');
     Route::post('ots', [Eo\OtsController::class, 'store'])->middleware('throttle:60,1')->name('ots.store');
     Route::get('ots/{order}/receipt', [Eo\OtsController::class, 'receipt'])->name('ots.receipt');
