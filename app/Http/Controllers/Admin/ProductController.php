@@ -106,6 +106,7 @@ class ProductController extends Controller
             'end_at' => ['nullable', 'date', 'after_or_equal:start_at'],
             'status' => ['nullable', Rule::in(array_keys(Product::STATUSES))],
             'is_featured' => ['nullable', 'boolean'],
+            'is_multi_day' => ['nullable', 'boolean'],
             'meta_keys' => ['nullable', 'array', 'max:30'],
             'meta_keys.*' => ['nullable', 'string', 'max:60'],
             'meta_values' => ['nullable', 'array', 'max:30'],
@@ -124,6 +125,10 @@ class ProductController extends Controller
 
         $data['metadata'] = $metadata ?: null;
         $data['is_featured'] = $request->boolean('is_featured');
+        $data['is_multi_day'] = $request->boolean('is_multi_day');
+        if ($data['is_multi_day'] && (empty($data['start_at']) || empty($data['end_at']))) {
+            throw ValidationException::withMessages(['start_at' => 'Event multi-hari wajib mengisi tanggal mulai dan selesai.']);
+        }
         $data['status'] = $data['status'] ?? Product::DRAFT;
 
         return $data;

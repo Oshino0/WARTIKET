@@ -15,21 +15,22 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
-    /** Callback fields worth keeping for audit. Buyer details and payment numbers are deliberately not stored. */
+    /** Notification fields worth keeping for audit. Buyer details and payment numbers are deliberately not stored. */
     private const KEEP = [
-        'trx_id', 'sid', 'reference_id', 'status', 'status_code', 'status_desc', 'transaction_status_code',
-        'via', 'channel', 'amount', 'fee', 'paid_off', 'paid_at', 'created_at', 'expired_at',
-        'settlement_status', 'is_sandbox',
+        'trx_id', 'reference_id', 'status', 'status_code', 'status_desc',
+        'via', 'channel', 'amount', 'paid_at', 'created_at', 'expired_at', 'fraud_status', 'payment_type',
     ];
 
-    public function __construct(private IpaymuService $ipaymu)
+    public function __construct(private MidtransService $midtrans)
     {
     }
 
     /**
-     * Create (or reuse) a payment attempt for a pending order and return the iPaymu checkout URL.
+     * Create (or reuse) a payment attempt for a pending order.
+     *
+     * @return array{provider: string, token: ?string, url: ?string}
      */
-    public function start(Order $order): string
+    public function start(Order $order): array
     {
         $payment = DB::transaction(function () use ($order) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
@@ -40,45 +41,50 @@ class PaymentService
 
             $open = $locked->payments()
                 ->whereIn('status', [Payment::PENDING, Payment::PROCESSING])
+                ->where('provider', 'midtrans')
                 ->latest('id')->first();
 
             if ($open) {
-                if ($open->payment_url) {
-                    return $open; // same checkout page, no second charge session
+                if ($open->payment_url || $open->snap_token) {
+                    return $open; // same checkout session, no second charge session
                 }
                 if ($open->created_at->gt(now()->subMinute())) {
                     throw ValidationException::withMessages(['order' => 'Pembayaran sedang disiapkan. Coba lagi sebentar.']);
                 }
-                $open->update(['status' => Payment::FAILED]); // an earlier attempt died before getting a URL
+                $open->update(['status' => Payment::FAILED]); // an earlier attempt died before getting a token/URL
             }
+
+            $reference = $locked->order_number . '-' . ($locked->payments()->count() + 1);
 
             return Payment::create([
                 'order_id' => $locked->id,
-                'reference_id' => $locked->order_number . '-' . ($locked->payments()->count() + 1),
-                'provider' => 'ipaymu',
+                'reference_id' => $reference,
+                'midtrans_order_id' => $reference,
+                'provider' => 'midtrans',
                 'amount' => $locked->total,
                 'status' => Payment::PENDING,
                 'expires_at' => $locked->expires_at,
             ]);
         });
 
-        if ($payment->payment_url) {
-            return $payment->payment_url;
+        if ($payment->snap_token || $payment->payment_url) {
+            return $this->checkoutPayload($payment);
         }
 
-        // The HTTP call happens outside the transaction so no row locks are held while waiting on iPaymu.
+        // The HTTP call happens outside the transaction so no row locks are held while waiting on the gateway.
         $order->loadMissing(['items', 'user']);
-        $hours = max(1, (int) ceil(now()->diffInMinutes($order->expires_at, false) / 60));
 
         try {
-            $session = $this->ipaymu->createRedirectPayment($order, $payment, $hours);
+            $minutes = max(1, (int) ceil(now()->diffInMinutes($order->expires_at, false)));
+            $snap = $this->midtrans->createSnapTransaction($order, $payment, $minutes);
+            $payment->update(['snap_token' => $snap['token'], 'payment_url' => $snap['redirect_url'] ?: null]);
         } catch (\Throwable $e) {
             $payment->update(['status' => Payment::FAILED]);
-            Log::error('iPaymu payment creation failed', [
+            Log::error('Midtrans payment creation failed', [
                 'order' => $order->order_number,
                 'payment_id' => $payment->id,
                 'reference_id' => $payment->reference_id,
-                'base_url' => config('ipaymu.base_url'),
+                'midtrans_production' => (bool) config('midtrans.is_production'),
                 'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
@@ -86,116 +92,114 @@ class PaymentService
             throw ValidationException::withMessages(['order' => 'Pembayaran belum bisa dibuat. Coba lagi sebentar lagi.']);
         }
 
-        $payment->update(['session_id' => $session['session_id'], 'payment_url' => $session['url']]);
+        return $this->checkoutPayload($payment->refresh());
+    }
 
-        return $session['url'];
+    /** @return array{provider: string, token: ?string, url: ?string} */
+    private function checkoutPayload(Payment $payment): array
+    {
+        return [
+            'provider' => $payment->provider,
+            'token' => $payment->snap_token,
+            'url' => $payment->payment_url,
+        ];
     }
 
     /**
-     * Process a callback whose signature has already been validated.
+     * Process a Midtrans HTTP notification whose signature_key has already been validated.
      *
-     * Returns a short result string. Throws only when iPaymu could not be reached to confirm a
-     * "paid" claim, so the controller answers 5xx and iPaymu retries later.
+     * Returns a short result string. Throws only when Midtrans could not be reached to confirm a
+     * "paid" claim, so the controller answers 5xx and Midtrans retries later.
+     *
+     * With $fromStatusApi the payload already is a Status API response (fetched server-to-server with
+     * the Server Key), so it is trusted as is and not fetched a second time.
      */
-    public function handleCallback(array $payload): string
+    public function handleMidtransNotification(array $payload, bool $fromStatusApi = false): string
     {
-        $reference = $payload['reference_id'] ?? $payload['referenceId'] ?? null;
-        $alternateReference = $payload['referenceId'] ?? $payload['reference_id'] ?? null;
+        $orderId = (string) ($payload['order_id'] ?? '');
+        $payment = $orderId !== '' ? Payment::where('midtrans_order_id', $orderId)->first() : null;
 
-        if ($reference && $alternateReference && ! hash_equals((string) $reference, (string) $alternateReference)) {
-            Log::warning('iPaymu callback contains conflicting references');
-            return 'reference_mismatch';
-        }
-
-        $payment = $reference ? Payment::where('reference_id', $reference)->first() : null;
-        if (! $payment && ! empty($payload['sid'])) {
-            $payment = Payment::where('session_id', $payload['sid'])->first();
-        }
-
+        // Also covers the "test notification" button in the Midtrans dashboard (answered 200).
         if (! $payment) {
-            Log::warning('iPaymu callback for unknown reference', ['reference' => $reference]);
+            Log::warning('Midtrans notification for unknown order_id', ['order_id' => $orderId]);
 
             return 'ignored';
         }
 
-        // A session lookup is only a fallback; it must never override a supplied reference.
-        if ($reference && ! hash_equals((string) $payment->reference_id, (string) $reference)) {
-            $this->flagForReview($payment->id, 'Reference ID callback tidak cocok dengan pembayaran.');
-            return 'reference_mismatch';
-        }
+        $claimed = $this->midtransOutcome($payload);
 
-        // If both identifiers are present, they must describe the same checkout attempt.
-        if (! empty($payload['sid']) && $payment->session_id
-            && ! hash_equals((string) $payment->session_id, (string) $payload['sid'])) {
-            $this->flagForReview($payment->id, 'Session ID callback tidak cocok dengan sesi pembayaran.');
-            return 'session_mismatch';
-        }
+        if ($claimed === 'ignore') {
+            Log::info('Midtrans notification ignored', ['order_id' => $orderId, 'status' => $payload['transaction_status'] ?? null]);
 
-        $claimed = $this->outcome((int) ($payload['transaction_status_code'] ?? $payload['status_code'] ?? 0));
+            return 'ignored'; // refunds / chargebacks are out of scope
+        }
 
         if ($claimed !== 'paid') {
-            return $this->apply($payment->id, $claimed, $payload);
+            return $this->apply($payment->id, $claimed, $this->normaliseMidtrans($payload));
         }
 
-        // A paid callback must contain a transaction ID. A signed but incomplete callback
-        // cannot safely grant tickets and should not trigger endless gateway retries.
-        $transactionId = trim((string) ($payload['trx_id'] ?? ''));
-        if ($transactionId === '') {
-            $this->flagForReview($payment->id, 'Callback pembayaran tidak menyertakan transaction ID.');
-            return 'missing_transaction_id';
+        // A "paid" claim grants tickets, so confirm status and amount with Midtrans itself.
+        $tx = $fromStatusApi ? $payload : $this->midtrans->status($orderId);
+
+        if ((string) ($tx['order_id'] ?? '') !== '' && ! hash_equals($orderId, (string) $tx['order_id'])) {
+            $this->flagForReview($payment->id, 'Order ID dari Midtrans tidak cocok dengan pembayaran.');
+
+            return 'mismatch';
         }
 
-        // A "paid" claim grants tickets, so confirm status, amount and session with iPaymu itself.
-        $tx = $this->ipaymu->checkTransaction($transactionId);
+        $confirmed = $this->midtransOutcome($tx);
 
-        $confirmed = $this->outcome((int) ($tx['Status'] ?? -99));
-        $expectedAmount = (int) round((float) $payment->amount);
-        // The transaction-check endpoint documents Amount as the gross transaction amount.
-        $receivedAmount = $tx['Amount'] ?? $tx['Total'] ?? null;
-        $txAmount = is_numeric($receivedAmount) ? (int) round((float) $receivedAmount) : null;
-        $amountMatches = $txAmount !== null && $txAmount === $expectedAmount;
-
-        // Some channels add a buyer-side fee, so the gross amount is higher than the order total.
-        // Accept that only when the signed callback says the base amount equals the order total
-        // and iPaymu's own transaction check confirms the same gross amount the callback reported.
-        if (! $amountMatches && $txAmount !== null) {
-            $payloadBase = is_numeric($payload['sub_total'] ?? null) ? (int) round((float) $payload['sub_total']) : null;
-            $payloadGross = is_numeric($payload['amount'] ?? null) ? (int) round((float) $payload['amount']) : null;
-
-            $amountMatches = $payloadBase === $expectedAmount
-                && $payloadGross === $txAmount
-                && $txAmount >= $expectedAmount;
+        if ($confirmed === 'ignore') {
+            return 'ignored';
         }
 
-        $gatewayReference = $tx['ReferenceId'] ?? null;
-        $referenceMatches = blank($gatewayReference) || hash_equals((string) $payment->reference_id, (string) $gatewayReference);
+        if ($confirmed === 'paid') {
+            $expected = (int) round((float) $payment->amount);
+            $txAmount = is_numeric($tx['gross_amount'] ?? null) ? (int) round((float) $tx['gross_amount']) : null;
+            $payloadAmount = is_numeric($payload['gross_amount'] ?? null) ? (int) round((float) $payload['gross_amount']) : null;
 
-        $gatewaySession = $tx['SessionId'] ?? $tx['SessionID'] ?? null;
-        $sessionMatches = blank($payment->session_id) || blank($gatewaySession)
-            || hash_equals((string) $payment->session_id, (string) $gatewaySession);
+            if ($txAmount !== $expected || $payloadAmount !== $expected) {
+                Log::warning('Midtrans paid notification did not match order', [
+                    'payment_id' => $payment->id,
+                    'expected' => $expected,
+                    'status_api_amount' => $txAmount,
+                    'notification_amount' => $payloadAmount,
+                ]);
 
-        $gatewayTransactionId = $tx['TransactionId'] ?? null;
-        $transactionMatches = blank($gatewayTransactionId)
-            || hash_equals($transactionId, (string) $gatewayTransactionId);
+                $this->flagForReview($payment->id, 'Nominal dari Midtrans tidak cocok dengan pesanan.', [
+                    'expected' => $expected,
+                    'received' => $tx['gross_amount'] ?? null,
+                ]);
 
-        if ($confirmed === 'paid' && ! ($amountMatches && $referenceMatches && $sessionMatches && $transactionMatches)) {
-            Log::warning('iPaymu paid callback did not match order', [
-                'payment_id' => $payment->id,
-                'expected' => $expectedAmount,
-                'matches' => compact('amountMatches', 'referenceMatches', 'sessionMatches', 'transactionMatches'),
-                'gateway' => Arr::only($tx, ['Amount', 'Total', 'SubTotal', 'Fee', 'Status', 'ReferenceId', 'SessionId', 'SessionID', 'TransactionId']),
-            ]);
-
-            $this->flagForReview($payment->id, 'Nominal, referensi, sesi, atau transaction ID dari iPaymu tidak cocok dengan pesanan.', [
-                'expected' => $expectedAmount,
-                'received' => $receivedAmount,
-                'transaction_id' => $transactionId,
-            ]);
-
-            return 'mismatch'; // acknowledged: retrying identical data cannot repair a mismatch
+                return 'mismatch'; // acknowledged: retrying identical data cannot repair a mismatch
+            }
         }
 
-        return $this->apply($payment->id, $confirmed, $payload);
+        // The Status API is the source of truth when it disagrees with the notification.
+        return $this->apply($payment->id, $confirmed, $this->normaliseMidtrans($tx));
+    }
+
+    /**
+     * Pull the current status of an open Midtrans payment straight from the Status API and apply it.
+     * Safety net for when the HTTP notification did not arrive (stale tunnel/notification URL, downtime...).
+     * Same rules as a notification: only Midtrans' own answer for this order_id can mark it paid.
+     * Throws when Midtrans cannot be reached.
+     */
+    public function syncMidtransPayment(Payment $payment): string
+    {
+        if ($payment->provider !== 'midtrans' || blank($payment->midtrans_order_id)
+            || ! in_array($payment->status, [Payment::PENDING, Payment::PROCESSING], true)) {
+            return 'skipped';
+        }
+
+        $tx = $this->midtrans->status($payment->midtrans_order_id);
+
+        // Unknown to Midtrans yet (404 body): the customer has not picked a payment method.
+        if (blank($tx['transaction_status'] ?? null)) {
+            return 'not_found';
+        }
+
+        return $this->handleMidtransNotification($tx, true);
     }
 
     // ------------------------------------------------------------------
@@ -219,7 +223,7 @@ class PaymentService
             if ($outcome === 'paid') {
                 $trx = trim((string) ($payload['trx_id'] ?? ''));
                 if ($trx !== '' && Payment::where('transaction_id', $trx)->where('id', '!=', $payment->id)->exists()) {
-                    $this->flag($payment, 'Transaction ID iPaymu sudah digunakan oleh pembayaran lain. Perlu ditinjau.');
+                    $this->flag($payment, 'Transaction ID sudah digunakan oleh pembayaran lain. Perlu ditinjau.');
                     $payment->save();
                     AuditLog::record('payment.duplicate_transaction_id', $payment, ['transaction_id' => $trx]);
                     return 'duplicate_transaction';
@@ -365,14 +369,60 @@ class PaymentService
         }
     }
 
-    /** iPaymu status codes: 1 success, 6 success-unsettled, 7 escrow, 0 pending, -2 expired, 2/4/5 cancelled/error/failed. */
-    private function outcome(int $code): string
+    /** transaction_status (+ fraud_status) -> internal outcome. Anything else (refund, chargeback...) is ignored. */
+    private function midtransOutcome(array $data): string
     {
-        return match ($code) {
-            1, 6, 7 => 'paid',
-            -2 => 'expired',
-            2, 4, 5 => 'failed',
-            default => 'pending', // 0 pending, 3 refund (refunds are out of MVP scope)
+        $status = (string) ($data['transaction_status'] ?? '');
+        $fraud = $data['fraud_status'] ?? null;
+
+        return match ($status) {
+            'settlement' => 'paid',
+            'capture' => $fraud === 'accept' ? 'paid' : 'pending', // challenge: wait for manual accept
+            'pending', 'authorize' => 'pending',
+            'expire' => 'expired',
+            'deny', 'cancel', 'failure' => 'failed',
+            default => 'ignore',
         };
     }
+
+    /** Map a Midtrans payload onto the neutral keys apply()/record() store. Card and buyer data are not kept. */
+    private function normaliseMidtrans(array $d): array
+    {
+        $channel = data_get($d, 'va_numbers.0.bank')
+            ?: ($d['bank'] ?? $d['issuer'] ?? $d['store'] ?? (isset($d['permata_va_number']) ? 'permata' : ''));
+
+        $time = fn (?string $value) => $this->jakartaTime($value);
+        $paid = in_array($d['transaction_status'] ?? '', ['settlement', 'capture'], true);
+
+        return [
+            'trx_id' => (string) ($d['transaction_id'] ?? ''),
+            'reference_id' => (string) ($d['order_id'] ?? ''),
+            'status' => (string) ($d['transaction_status'] ?? ''),
+            'status_code' => (string) ($d['status_code'] ?? ''),
+            'status_desc' => (string) ($d['status_message'] ?? ''),
+            'fraud_status' => $d['fraud_status'] ?? null,
+            'payment_type' => $d['payment_type'] ?? null,
+            'via' => (string) ($d['payment_type'] ?? ''),
+            'channel' => (string) $channel,
+            'amount' => (string) ($d['gross_amount'] ?? ''),
+            'paid_at' => $paid ? $time($d['settlement_time'] ?? $d['transaction_time'] ?? null) : null,
+            'created_at' => $time($d['transaction_time'] ?? null),
+            'expired_at' => $time($d['expiry_time'] ?? null),
+        ];
+    }
+
+    /** Midtrans timestamps are "Y-m-d H:i:s" in WIB (UTC+7). */
+    private function jakartaTime(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value, 'Asia/Jakarta')->toIso8601String();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
 }

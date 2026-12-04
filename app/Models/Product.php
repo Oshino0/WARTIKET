@@ -24,8 +24,8 @@ class Product extends Model
     ];
 
     protected $fillable = [
-        'category_id', 'name', 'slug', 'description', 'image', 'gallery',
-        'location', 'metadata', 'start_at', 'end_at', 'status', 'is_featured',
+        'eo_id', 'category_id', 'name', 'slug', 'description', 'image', 'gallery',
+        'location', 'metadata', 'start_at', 'end_at', 'status', 'is_featured', 'is_multi_day',
     ];
     protected $casts = [
         'metadata' => 'array',
@@ -33,6 +33,7 @@ class Product extends Model
         'start_at' => 'datetime',
         'end_at' => 'datetime',
         'is_featured' => 'boolean',
+        'is_multi_day' => 'boolean',
         'email_template' => 'array',
     ];
 
@@ -56,6 +57,12 @@ class Product extends Model
     public function ticketTypes(): HasMany
     {
         return $this->hasMany(TicketType::class);
+    }
+
+    public function scopeOwnedBy($query, ?int $eoId)
+    {
+        // A null id must match nothing, never "everything" - fail closed.
+        return $eoId ? $query->where($query->getModel()->getTable().'.eo_id', $eoId) : $query->whereRaw('1 = 0');
     }
 
     /** Products customers can see in the catalog. */

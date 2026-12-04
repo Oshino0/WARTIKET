@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('admin/*') ? route('admin.login') : route('login'),
         );
         $middleware->validateCsrfTokens(except: [
-            'payment/ipaymu/callback',
+            'payment/midtrans/notification',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

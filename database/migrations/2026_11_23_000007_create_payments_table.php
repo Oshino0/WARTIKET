@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('order_id')->constrained()->restrictOnDelete();
             $table->string('transaction_id')->nullable()->unique();
-            $table->string('provider', 30)->default('ipaymu');
+            $table->string('provider', 30)->default('midtrans');
             $table->decimal('amount', 15, 2);
             $table->string('payment_method')->nullable();
             $table->string('status', 20)->default('pending')->index();

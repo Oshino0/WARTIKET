@@ -42,7 +42,7 @@ class ProductController extends Controller
 
         $product->load([
             'category',
-            'ticketTypes' => fn ($q) => $q->where('status', 'active')->orderBy('price'),
+            'ticketTypes' => fn ($q) => $q->where('status', 'active')->orderBy('valid_date')->orderBy('price'),
         ]);
 
         return view('customer.product', ['product' => $product]);

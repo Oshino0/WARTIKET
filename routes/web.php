@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer;
+use App\Http\Controllers\Eo;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Officer;
 use App\Http\Controllers\PaymentController;
@@ -54,8 +55,8 @@ Route::view('/support', 'pages.support')->name('pages.support');
 | Payment gateway callback (server-to-server, no session or CSRF token)
 |--------------------------------------------------------------------------
 */
-Route::post('/payment/ipaymu/callback', [PaymentController::class, 'callback'])
-    ->name('payment.callback')
+Route::post('/payment/midtrans/notification', [PaymentController::class, 'midtransNotification'])
+    ->name('payment.midtrans.notification')
     ->withoutMiddleware([ValidateCsrfToken::class]);
 
 /*
@@ -103,6 +104,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::get('ticket-types/{ticketType}/edit', [Admin\TicketTypeController::class, 'edit'])->name('ticket-types.edit');
     Route::put('ticket-types/{ticketType}', [Admin\TicketTypeController::class, 'update'])->name('ticket-types.update');
     Route::delete('ticket-types/{ticketType}', [Admin\TicketTypeController::class, 'destroy'])->name('ticket-types.destroy');
+    Route::patch('ticket-types/{ticketType}/sold-out', [Admin\TicketTypeController::class, 'toggleSoldOut'])->name('ticket-types.sold-out');
 
     Route::get('banners', [Admin\BannerController::class, 'index'])->name('banners.index');
     Route::post('banners', [Admin\BannerController::class, 'store'])->name('banners.store');
@@ -127,6 +129,47 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::post('email/reset', [Admin\EmailSettingController::class, 'reset'])->name('email.reset');
     Route::get('email/preview', [Admin\EmailSettingController::class, 'preview'])->name('email.preview');
     Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
+
+    Route::resource('eo-accounts', Admin\EoAccountController::class)->except(['show', 'destroy']);
+    Route::post('eo-accounts/{eoAccount}/payouts', [Admin\EoAccountController::class, 'storePayout'])->name('eo-accounts.payouts.store');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Event Organizer workspace (staff share the prefix; manager-only routes
+| are added in a nested EnsureRole:eo group in later stages)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_staff'])->group(function () {
+    Route::get('/dashboard', [Eo\DashboardController::class, 'index'])->name('dashboard');
+
+    // Field operations: Admin EO and gate staff.
+    Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
+    Route::post('scan/check', [Eo\ScanController::class, 'check'])->middleware('throttle:240,1')->name('scan.check');
+
+    Route::get('ots', [Eo\OtsController::class, 'index'])->name('ots.index');
+    Route::post('ots', [Eo\OtsController::class, 'store'])->middleware('throttle:60,1')->name('ots.store');
+    Route::get('ots/{order}/receipt', [Eo\OtsController::class, 'receipt'])->name('ots.receipt');
+    Route::post('ots/{order}/email', [Eo\OtsController::class, 'email'])->middleware('throttle:10,1')->name('ots.email');
+
+    // Manager-only (Admin EO). Field staff never reach these.
+    Route::middleware(EnsureRole::class.':eo')->group(function () {
+        Route::resource('categories', Eo\CategoryController::class)->except('show');
+        Route::resource('products', Eo\ProductController::class)->except('show');
+
+        Route::resource('staff', Eo\StaffController::class)->except(['show', 'destroy']);
+
+        Route::get('orders/export', [Eo\OrderController::class, 'export'])->name('orders.export');
+        Route::get('orders', [Eo\OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [Eo\OrderController::class, 'show'])->name('orders.show');
+        Route::get('payments', [Eo\PaymentController::class, 'index'])->name('payments.index');
+
+        Route::post('products/{product}/ticket-types', [Eo\TicketTypeController::class, 'store'])->name('ticket-types.store');
+        Route::get('ticket-types/{ticketType}/edit', [Eo\TicketTypeController::class, 'edit'])->name('ticket-types.edit');
+        Route::put('ticket-types/{ticketType}', [Eo\TicketTypeController::class, 'update'])->name('ticket-types.update');
+        Route::delete('ticket-types/{ticketType}', [Eo\TicketTypeController::class, 'destroy'])->name('ticket-types.destroy');
+        Route::patch('ticket-types/{ticketType}/sold-out', [Eo\TicketTypeController::class, 'toggleSoldOut'])->name('ticket-types.sold-out');
+    });
 });
 
 /*

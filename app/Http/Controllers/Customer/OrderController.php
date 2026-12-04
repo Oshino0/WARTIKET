@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PaymentController;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -15,10 +17,16 @@ class OrderController extends Controller
         return view('customer.orders.index', compact('orders'));
     }
 
-    public function show(Request $request, string $orderNumber)
+    public function show(Request $request, string $orderNumber, PaymentService $payments)
     {
         // Scoped to the signed-in customer: other people's orders are simply not found.
         $order = $request->user()->orders()->with(['items', 'payments'])->where('order_number', $orderNumber)->firstOrFail();
+
+        // Coming back from the payment popup: this page auto-refreshes, so keep asking Midtrans until it settles.
+        if ($request->boolean('checking') && $order->isPending()) {
+            PaymentController::syncOpenPayment($order, $payments);
+            $order->refresh()->load(['items', 'payments']);
+        }
 
         return view('customer.orders.show', compact('order'));
     }

@@ -76,6 +76,8 @@ class OrderService
                 'subtotal' => $quote['subtotal'],
                 'admin_fee' => $quote['admin_fee'],
                 'total' => $quote['total'],
+                'eo_id' => $eoId = $quote['lines'][0]['ticket_type']->product->eo_id ?? null,
+                'commission_rate' => $eoId ? (float) \App\Models\User::whereKey($eoId)->value('commission_rate') : 0,
             ], $orderDetails));
 
             foreach ($quote['lines'] as $line) {
@@ -192,6 +194,9 @@ class OrderService
 
             if ($type->product->status !== Product::PUBLISHED || $type->status !== TicketType::ACTIVE) {
                 $this->fail("$label tidak tersedia untuk dibeli.");
+            }
+            if ($type->is_sold_out) {
+                $this->fail("Tiket $label sudah habis.");
             }
             if ($type->product->end_at && $type->product->end_at->isPast()) {
                 $this->fail("Acara $label sudah berakhir.");

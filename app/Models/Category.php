@@ -13,13 +13,25 @@ class Category extends Model
 {
     use SoftDeletes, GeneratesSlug;
 
-    protected $fillable = ['name', 'slug', 'description', 'image', 'is_active'];
+    protected $fillable = ['eo_id', 'name', 'slug', 'description', 'image', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
 
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    /** Categories an EO may pick from: platform-wide ones plus its own. */
+    public function scopeForEo($query, ?int $eoId)
+    {
+        return $query->where(fn ($q) => $q->whereNull('categories.eo_id')->when($eoId, fn ($q2) => $q2->orWhere('categories.eo_id', $eoId)));
+    }
+
+    public function scopeOwnedBy($query, ?int $eoId)
+    {
+        // A null id must match nothing, never "everything" - fail closed.
+        return $eoId ? $query->where($query->getModel()->getTable().'.eo_id', $eoId) : $query->whereRaw('1 = 0');
     }
 
     public function scopeActive($query)

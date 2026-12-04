@@ -28,7 +28,7 @@
         @forelse ($payments as $payment)
           <tr class="{{ $payment->needs_review ? 'bg-amber-50' : '' }}">
             <td class="td font-medium">{{ $payment->reference_id }}<br>
-              <span class="text-xs font-normal text-gray-500">iPaymu #{{ $payment->transaction_id ?? '–' }} • pesanan {{ $payment->order->status }}</span></td>
+              <span class="text-xs font-normal text-gray-500">{{ ucfirst($payment->provider ?? 'midtrans') }} #{{ $payment->transaction_id ?? '–' }} • pesanan {{ $payment->order->status }}</span></td>
             <td class="td">{{ $payment->order->buyer_name ?? $payment->order->user?->name }}</td>
             <td class="td text-right">{{ \App\Support\Money::rp($payment->amount) }}</td>
             <td class="td">{{ $payment->payment_method ?? '–' }}</td>

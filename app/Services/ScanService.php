@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Order;
+use App\Models\Ticket;
+use App\Models\TicketScan;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+
+/** Gate validation. One indexed lookup plus one insert on the happy path. */
+class ScanService
+{
+    public const VALID = 'valid';
+    public const USED = 'used';
+    public const WRONG_DAY = 'wrong_day';
+    public const INVALID = 'invalid';
+
+    /** Find a ticket by QR token or printed code, only inside one EO's own events. */
+    public function find(string $code, int $eoId): ?Ticket
+    {
+        $code = trim($code);
+        if ($code === '' || strlen($code) > 100) {
+            return null;
+        }
+
+        $ticket = Ticket::with(['orderItem.order', 'orderItem.ticketType.product', 'checkins'])
+            ->where(fn ($q) => $q->where('qr_token', $code)->orWhere('ticket_code', $code))
+            ->first();
+
+        // Another EO's ticket is reported as "not found", never as "belongs to someone else".
+        return $ticket && $ticket->orderItem?->order?->eo_id === $eoId ? $ticket : null;
+    }
+
+    public function check(User $operator, string $code, ?string $device = null): array
+    {
+        $eoId = $operator->ownerEoId();
+        abort_unless($eoId, 403);
+
+        $now = now();
+        $today = $now->copy()->startOfDay();
+        $ticket = $this->find($code, $eoId);
+
+        if (! $ticket) {
+            return $this->respond($operator, null, self::INVALID, 'Tiket Tidak Valid', 'Kode tidak ditemukan atau bukan tiket event ini.', $device);
+        }
+
+        $item = $ticket->orderItem;
+        $order = $item->order;
+        $type = $item->ticketType;
+        $info = $this->describe($ticket);
+
+        if (! in_array($order->status, [Order::PAID, Order::SENT], true)) {
+            return $this->respond($operator, $ticket, self::INVALID, 'Tiket Tidak Valid', 'Pembayaran belum lunas atau pesanan dibatalkan.', $device, $info);
+        }
+
+        if ($ticket->status !== 'valid') {
+            return $this->respond($operator, $ticket, self::INVALID, 'Tiket Tidak Aktif', 'Tiket ini sudah diganti (upgrade) atau dinonaktifkan.', $device, $info);
+        }
+
+        if (! $type || ! $type->isValidOn($today)) {
+            $message = $type?->pass_type === 'daily'
+                ? 'Tiket hanya berlaku untuk tanggal '.$type->valid_date?->translatedFormat('d F Y').'.'
+                : 'Tiket tidak berlaku hari ini ('.$this->range($type).').';
+
+            return $this->respond($operator, $ticket, self::WRONG_DAY, 'Salah Hari', $message, $device, $info);
+        }
+
+        $already = $ticket->checkins->first(fn ($c) => $c->checkin_date->isSameDay($today));
+        if ($already) {
+            return $this->respond($operator, $ticket, self::USED, 'Tiket Sudah Dipakai', 'Tiket Sudah Dipakai pada pukul '.$already->checked_in_at->format('H:i').'.', $device, $info);
+        }
+
+        // The unique (ticket, day) key settles two gates scanning the same ticket at once.
+        if (! $ticket->checkIn($today, $operator->id)) {
+            $ticket->load('checkins');
+            $at = $ticket->checkins->first(fn ($c) => $c->checkin_date->isSameDay($today))?->checked_in_at ?? $now;
+
+            return $this->respond($operator, $ticket, self::USED, 'Tiket Sudah Dipakai', 'Tiket Sudah Dipakai pada pukul '.$at->format('H:i').'.', $device, $info);
+        }
+
+        $ticket->load('checkins');
+
+        return $this->respond($operator, $ticket, self::VALID, 'Valid – Silakan Masuk', 'Check-in berhasil pukul '.$now->format('H:i').'.', $device, $this->describe($ticket));
+    }
+
+    private function describe(Ticket $ticket): array
+    {
+        $item = $ticket->orderItem;
+        $order = $item->order;
+        $type = $item->ticketType;
+
+        $valid = match ($type?->pass_type) {
+            'daily' => $type->valid_date?->translatedFormat('l, d F Y'),
+            'full' => 'Semua hari ('.$this->range($type).')',
+            default => $this->range($type),
+        };
+
+        $history = $ticket->checkins->sortBy('checkin_date')->values()
+            ->map(fn ($c, $i) => 'Check-in '.$c->checkin_date->translatedFormat('d M').' '.$c->checked_in_at->format('H:i'))->all();
+
+        return [
+            'code' => $ticket->ticket_code,
+            'buyer' => $order->buyer_name ?? $order->user?->name,
+            'event' => $item->product_name_snapshot,
+            'type' => $item->ticket_type_name_snapshot,
+            'valid_for' => $valid,
+            'source' => $order->source === 'ots' ? 'OTS' : 'Online',
+            'history' => $history,
+        ];
+    }
+
+    private function range($type): string
+    {
+        $p = $type?->product;
+        if (! $p?->start_at) {
+            return 'tanggal acara';
+        }
+
+        $a = $p->start_at->translatedFormat('d M Y');
+        $b = $p->end_at?->translatedFormat('d M Y');
+
+        return $b && $b !== $a ? "$a – $b" : $a;
+    }
+
+    private function respond(User $operator, ?Ticket $ticket, string $result, string $title, string $message, ?string $device, ?array $info = null): array
+    {
+        TicketScan::create([
+            'ticket_id' => $ticket?->id,
+            'officer_id' => $operator->id,
+            'result' => $result,
+            'scanned_at' => now(),
+            'device_info' => $device ? substr($device, 0, 250) : null,
+        ]);
+
+        return ['result' => $result, 'title' => $title, 'message' => $message, 'ticket' => $info];
+    }
+}

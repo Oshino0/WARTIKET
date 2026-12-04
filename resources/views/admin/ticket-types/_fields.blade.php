@@ -1,4 +1,22 @@
-@php $dt = fn ($d) => $d?->format('Y-m-d\TH:i'); @endphp
+@php
+  $dt = fn ($d) => $d?->format('Y-m-d\TH:i');
+  $prod = $product ?? $type->product;
+@endphp
+@if ($prod->is_multi_day)
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="pass_type" class="mb-1 block text-sm font-medium">Jenis tiket</label>
+      <select id="pass_type" name="pass_type" class="input">
+        <option value="daily" @selected(old('pass_type', $type->pass_type) === 'daily')>Tiket harian (1 tanggal)</option>
+        <option value="full" @selected(old('pass_type', $type->pass_type) === 'full')>Tiket terusan (semua hari)</option>
+      </select>
+      @error('pass_type')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+    </div>
+    <x-field label="Tanggal berlaku" name="valid_date" type="date" :value="$type->valid_date?->format('Y-m-d')" hint="Hanya untuk tiket harian." />
+  </div>
+@else
+  <input type="hidden" name="pass_type" value="single">
+@endif
 <x-field label="Nama tipe tiket" name="name" :value="$type->name" placeholder="Reguler, VIP, VVIP…" required />
 <div class="grid gap-4 sm:grid-cols-2">
   <x-field label="Harga (Rp)" name="price" type="number" step="1" min="0" :value="$type->exists ? (float) $type->price : null" required />

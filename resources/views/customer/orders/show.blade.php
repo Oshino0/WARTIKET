@@ -22,7 +22,7 @@
       </div>
     @elseif ($checking)
       <div role="status" class="mt-5 rounded-2xl border border-violet-200 bg-brand-surface p-4 text-sm text-brand">
-        Kami sedang memastikan pembayaranmu ke iPaymu. Halaman ini diperbarui otomatis, biasanya hanya beberapa detik.
+        Kami sedang memastikan pembayaranmu. Halaman ini diperbarui otomatis, biasanya hanya beberapa detik.
       </div>
       <script>setTimeout(function () { location.reload(); }, 8000);</script>
     @elseif ($order->isPending())
@@ -57,7 +57,7 @@
 
     @if ($order->isPending())
       <div class="mt-6 flex flex-wrap gap-3">
-        <form action="{{ route('orders.pay', $order->order_number) }}" method="POST" onsubmit="this.querySelector('button').disabled = true">
+        <form action="{{ route('orders.pay', $order->order_number) }}" method="POST" data-snap-pay>
           @csrf
           <button class="btn btn-primary">Bayar sekarang</button>
         </form>
@@ -66,7 +66,8 @@
           <button class="btn btn-danger">Batalkan pesanan</button>
         </form>
       </div>
-      <p class="mt-2 text-xs text-gray-500">Kamu akan diarahkan ke halaman pembayaran iPaymu (VA, QRIS, e-wallet, dan lainnya).</p>
+      <p class="mt-2 text-xs text-gray-500">Pilih metode pembayaran di jendela Midtrans (VA, QRIS, e-wallet, dan lainnya).</p>
     @endif
   </div>
+  @include('customer.partials.snap-pay')
 @endsection

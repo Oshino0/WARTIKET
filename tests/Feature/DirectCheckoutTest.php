@@ -98,7 +98,7 @@ class DirectCheckoutTest extends TestCase
             ->assertOk()
             ->assertSee($order->order_number)
             ->assertSee('Menunggu pembayaran')
-            ->assertSee('Bayar dengan iPaymu');
+            ->assertSee('Bayar sekarang');
     }
 
     public function test_product_urls_use_numeric_ids_and_legacy_slugs_redirect(): void

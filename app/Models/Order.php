@@ -36,7 +36,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'order_number', 'user_id', 'buyer_name', 'buyer_email', 'buyer_phone',
+        'order_number', 'user_id', 'eo_id', 'source', 'sold_by', 'commission_rate', 'buyer_name', 'buyer_email', 'buyer_phone',
         'subtotal', 'admin_fee', 'total', 'status', 'expires_at',
     ];
 
@@ -44,8 +44,14 @@ class Order extends Model
         'subtotal' => 'decimal:2',
         'admin_fee' => 'decimal:2',
         'total' => 'decimal:2',
+        'commission_rate' => 'decimal:2',
         'expires_at' => 'datetime',
     ];
+
+    public function scopeOwnedBy($query, ?int $eoId)
+    {
+        return $eoId ? $query->where('orders.eo_id', $eoId) : $query->whereRaw('1 = 0');
+    }
 
     public function user(): BelongsTo
     {

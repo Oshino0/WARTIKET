@@ -22,7 +22,8 @@ class Payment extends Model
         self::REFUNDED => 'Dikembalikan',
     ];
     protected $fillable = [
-        'order_id', 'reference_id', 'transaction_id', 'session_id', 'payment_url', 'provider',
+        'order_id', 'collected_by', 'reference_id', 'midtrans_order_id', 'transaction_id', 'snap_token',
+        'payment_url', 'provider',
         'amount', 'payment_method', 'status', 'paid_at', 'expires_at',
         'callback_payload', 'needs_review', 'review_note',
     ];

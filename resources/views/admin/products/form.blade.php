@@ -56,6 +56,12 @@
 
     <section class="space-y-4">
       <h2 class="font-bold">Jadwal</h2>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="hidden" name="is_multi_day" value="0">
+        <input type="checkbox" name="is_multi_day" value="1" class="rounded border-gray-300 text-brand focus:ring-brand" @checked(old('is_multi_day', $product->is_multi_day))>
+        Event multi-hari (tiket harian dan terusan)
+      </label>
+      <p class="text-xs text-gray-500">Jika aktif, isi tanggal mulai dan selesai. Tiap tipe tiket bisa berlaku untuk 1 hari atau semua hari.</p>
       <div class="grid gap-4 sm:grid-cols-2">
         <x-field label="Mulai" name="start_at" type="datetime-local" :value="$dt($product->start_at)" />
         <x-field label="Selesai" name="end_at" type="datetime-local" :value="$dt($product->end_at)" />
@@ -118,16 +124,23 @@
           <tbody class="divide-y divide-violet-100">
             @forelse ($product->ticketTypes as $type)
               <tr>
-                <td class="td font-medium">{{ $type->name }}</td>
+                <td class="td font-medium">{{ $type->name }}
+                  @if ($type->pass_type === 'daily')<div class="text-xs font-normal text-gray-500">Harian • {{ $type->valid_date?->translatedFormat('d M Y') }}</div>
+                  @elseif ($type->pass_type === 'full')<div class="text-xs font-normal text-gray-500">Terusan (semua hari)</div>@endif
+                </td>
                 <td class="td text-right">{{ \App\Support\Money::rp($type->price) }}</td>
                 <td class="td text-right">{{ $type->sold }} / {{ $type->reserved }} / {{ $type->quota }}</td>
                 <td class="td text-right">{{ $type->min_per_order }}–{{ $type->max_per_order }}</td>
                 <td class="td text-gray-500">
                   {{ $type->sale_start?->translatedFormat('d M Y H:i') ?? 'Langsung' }} → {{ $type->sale_end?->translatedFormat('d M Y H:i') ?? 'Tanpa batas' }}
                 </td>
-                <td class="td">{{ $type->status === 'active' ? 'Aktif' : 'Nonaktif' }}</td>
+                <td class="td">{{ $type->status === 'active' ? 'Aktif' : 'Nonaktif' }}@if ($type->is_sold_out) <span class="ml-1 rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">Habis</span>@endif</td>
                 <td class="td">
                   <div class="flex justify-end gap-2">
+                    <form action="{{ route('admin.ticket-types.sold-out', $type) }}" method="POST">
+                      @csrf @method('PATCH')
+                      <button class="btn btn-ghost !py-1">{{ $type->is_sold_out ? 'Buka lagi' : 'Tandai habis' }}</button>
+                    </form>
                     <a href="{{ route('admin.ticket-types.edit', $type) }}" class="btn btn-ghost !py-1">Ubah</a>
                     <form action="{{ route('admin.ticket-types.destroy', $type) }}" method="POST" onsubmit="return confirm('Hapus tipe tiket {{ addslashes($type->name) }}?')">
                       @csrf @method('DELETE')
@@ -146,7 +159,7 @@
       <form action="{{ route('admin.ticket-types.store', $product) }}" method="POST" class="mt-6 max-w-3xl space-y-4 rounded-2xl border border-violet-100 bg-white p-6">
         @csrf
         <h3 class="font-bold">Tambah tipe tiket</h3>
-        @include('admin.ticket-types._fields', ['type' => new \App\Models\TicketType(['min_per_order' => 1, 'max_per_order' => 10, 'status' => 'active'])])
+        @include('admin.ticket-types._fields', ['product' => $product, 'type' => new \App\Models\TicketType(['min_per_order' => 1, 'max_per_order' => 10, 'status' => 'active'])])
         <button class="btn btn-primary">Tambah tipe tiket</button>
       </form>
     </section>

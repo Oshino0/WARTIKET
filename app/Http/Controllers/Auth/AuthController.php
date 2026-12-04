@@ -79,6 +79,12 @@ class AuthController extends Controller
             return redirect()->route('officer.dashboard');
         }
 
+        if ($request->user()->isEo() || $request->user()->isEoStaff()) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('eo.dashboard');
+        }
+
         return redirect()->intended(route('home'));
     }
 

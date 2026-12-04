@@ -63,10 +63,10 @@
       </div>
 
       @if ($order->status === \App\Models\Order::PENDING && $order->expires_at?->isFuture())
-        <form method="POST" action="{{ route('checkout.pay', $order->order_number) }}" class="mt-6">
+        <form method="POST" action="{{ route('checkout.pay', $order->order_number) }}" class="mt-6" data-snap-pay>
           @csrf
           <button type="submit" class="btn btn-primary w-full">
-            {{ $order->payments->first()?->payment_url ? 'Lanjutkan pembayaran iPaymu' : 'Bayar dengan iPaymu' }}
+            {{ $order->payments->first()?->payment_url ? 'Lanjutkan pembayaran' : 'Bayar sekarang' }}
           </button>
         </form>
       @endif
@@ -74,4 +74,5 @@
       <a href="{{ route('explore') }}" class="btn btn-primary mt-6">Kembali jelajahi acara</a>
     </div>
   </div>
+  @include('customer.partials.snap-pay')
 @endsection

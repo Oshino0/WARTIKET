@@ -36,24 +36,36 @@
           <p class="mt-3 text-sm text-gray-500">Belum ada tipe tiket yang dijual.</p>
         @else
           <form action="{{ route('checkout.review') }}" method="GET" id="ticket-form" class="mt-4">
+            @if ($product->is_multi_day)
+              @php $days = $product->ticketTypes->where('pass_type', 'daily')->pluck('valid_date')->filter()->unique(fn ($d) => $d->format('Y-m-d'))->sort()->values(); @endphp
+              <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Pilih hari" id="day-picker">
+                <button type="button" data-day="all" class="btn btn-primary !px-3 !py-1 text-sm">Semua</button>
+                @foreach ($days as $d)
+                  <button type="button" data-day="{{ $d->format('Y-m-d') }}" class="btn btn-ghost !px-3 !py-1 text-sm">{{ $d->translatedFormat('D, d M') }}</button>
+                @endforeach
+              </div>
+            @endif
             <ul class="divide-y divide-violet-100">
               @foreach ($product->ticketTypes as $type)
                 @php
                   $left = $type->available();
                   $notOpen = $type->sale_start && $type->sale_start->isFuture();
                   $ended = $type->sale_end && $type->sale_end->isPast();
-                  $disabled = $notOpen || $ended || $left === 0;
+                  $soldOut = $type->isSoldOut();
+                  $disabled = $notOpen || $ended || $soldOut;
                   $max = min($type->max_per_order, $left);
                 @endphp
-                <li class="py-4 first:pt-0">
+                <li class="py-4 first:pt-0" data-ticket-day="{{ $type->pass_type === 'daily' ? $type->valid_date?->format('Y-m-d') : ($type->pass_type === 'full' ? 'full' : '') }}">
                   <div class="flex items-start justify-between gap-3">
                     <div>
                       <p class="font-semibold">{{ $type->name }}</p>
+                      @if ($type->pass_type === 'daily')<p class="text-xs text-gray-500">Berlaku {{ $type->valid_date?->translatedFormat('l, d M Y') }}</p>
+                      @elseif ($type->pass_type === 'full')<p class="text-xs text-gray-500">Tiket terusan — berlaku semua hari</p>@endif
                       <p class="text-sm font-bold text-brand">{{ \App\Support\Money::rp($type->price) }}</p>
                       <p class="mt-1 text-xs text-gray-500">
                         @if ($notOpen) Dibuka {{ $type->sale_start->translatedFormat('d M Y, H:i') }}
                         @elseif ($ended) Penjualan berakhir
-                        @elseif ($left === 0) Habis
+                        @elseif ($soldOut) <span class="font-semibold text-red-600">Tiket Habis / Sold Out</span>
                         @else
                           Sisa {{ $left }}
                           @if ($type->min_per_order > 1) • minimal {{ $type->min_per_order }} @endif
@@ -139,6 +151,29 @@
           : count === 0
             ? 'Pilih jumlah tiket yang ingin dibeli.'
             : count + ' tiket dipilih. Stok dicadangkan saat pesanan dibuat.';
+      }
+
+        var picker = document.getElementById('day-picker');
+      if (picker) {
+        picker.querySelectorAll('[data-day]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var day = btn.getAttribute('data-day');
+            picker.querySelectorAll('[data-day]').forEach(function (b) {
+              var on = b === btn;
+              b.classList.toggle('btn-primary', on);
+              b.classList.toggle('btn-ghost', !on);
+            });
+            form.querySelectorAll('[data-ticket-day]').forEach(function (li) {
+              var d = li.getAttribute('data-ticket-day');
+              var show = day === 'all' || d === day || d === 'full' || d === '';
+              li.hidden = !show;
+              if (!show) {
+                var input = li.querySelector('input[type=number]');
+                if (input && input.value !== '0') { input.value = 0; input.dispatchEvent(new Event('input', { bubbles: true })); }
+              }
+            });
+          });
+        });
       }
 
       form.querySelectorAll('[data-stepper]').forEach(function (s) {

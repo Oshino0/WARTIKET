@@ -11,6 +11,7 @@
       ['admin.banners.index', 'Banner', 'admin/banners*'],
       ['admin.orders.index', 'Pesanan', 'admin/orders*'],
       ['admin.payments.index', 'Pembayaran', 'admin/payments*'],
+      ['admin.eo-accounts.index', 'Akun EO', 'admin/eo-accounts*'],
       ['admin.email.edit', 'Email', 'admin/email*'],
     ];
   @endphp
