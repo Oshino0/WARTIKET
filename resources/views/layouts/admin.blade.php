@@ -11,8 +11,11 @@
       ['admin.banners.index', 'Banner', 'admin/banners*'],
       ['admin.orders.index', 'Pesanan', 'admin/orders*'],
       ['admin.payments.index', 'Pembayaran', 'admin/payments*'],
+      ['admin.scan.index', 'Scan Barcode', 'admin/scan*'],
+      ['admin.accounts.index', 'Akun Admin', 'admin/accounts*'],
       ['admin.eo-accounts.index', 'Akun EO', 'admin/eo-accounts*'],
       ['admin.email.edit', 'Email', 'admin/email*'],
+      ['admin.account.edit', 'Akun saya', 'admin/account'],
     ];
   @endphp
 

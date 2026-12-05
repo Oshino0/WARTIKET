@@ -59,7 +59,7 @@ class GuestCheckoutTest extends TestCase
 
         $this->get(route('admin.login'))
             ->assertOk()
-            ->assertSee('Masuk admin');
+            ->assertSee('Masuk pengelola');
         $this->get(route('admin.dashboard'))
             ->assertRedirect(route('admin.login'));
 

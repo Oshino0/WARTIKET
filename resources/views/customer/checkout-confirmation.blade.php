@@ -14,8 +14,6 @@
         @if ($order->status === \App\Models\Order::SENT) E-tiket sudah dikirim
         @elseif ($order->status === \App\Models\Order::PAID) Pembayaran diterima
         @elseif ($order->status === \App\Models\Order::PENDING) Menunggu pembayaran
-        @elseif ($order->status === \App\Models\Order::REJECTED) Pesanan tidak dikonfirmasi
-        @elseif ($order->status === \App\Models\Order::PENDING_VERIFICATION) Menunggu verifikasi admin
         @elseif ($order->status === \App\Models\Order::EXPIRED) Batas pembayaran terlewati
         @elseif ($order->status === \App\Models\Order::CANCELLED) Pesanan dibatalkan
         @else Status pesanan diperbarui
@@ -25,20 +23,14 @@
         <p class="mt-3 text-gray-600">
           Pesananmu sudah dikonfirmasi. E-tiket telah dikirim ke <strong>{{ $order->buyer_email }}</strong>.
         </p>
-      @elseif ($order->status === \App\Models\Order::REJECTED)
-        <p class="mt-3 text-gray-600">Pesanan ini tidak dapat dikonfirmasi. Hubungi panitia acara jika membutuhkan bantuan.</p>
       @elseif ($order->status === \App\Models\Order::PAID)
         <p class="mt-3 text-gray-600">
-          Pembayaran terverifikasi. E-tiket sedang disiapkan untuk dikirim ke <strong>{{ $order->buyer_email }}</strong>.
+          Pembayaran diterima. E-tiket sedang disiapkan untuk dikirim ke <strong>{{ $order->buyer_email }}</strong>.
         </p>
       @elseif ($order->status === \App\Models\Order::PENDING)
         <p class="mt-3 text-gray-600">
           Selesaikan pembayaran sebelum {{ $order->expires_at?->translatedFormat('d M Y, H:i') }} agar tiket tetap dipesan.
-          E-tiket akan dikirim ke <strong>{{ $order->buyer_email }}</strong> setelah pembayaran terverifikasi.
-        </p>
-      @elseif ($order->status === \App\Models\Order::PENDING_VERIFICATION)
-        <p class="mt-3 text-gray-600">
-          Kami akan mengirim e-tiket ke <strong>{{ $order->buyer_email }}</strong> setelah pesanan dikonfirmasi.
+          E-tiket akan dikirim ke <strong>{{ $order->buyer_email }}</strong> setelah pembayaran berhasil.
         </p>
       @else
         <p class="mt-3 text-gray-600">Pesanan ini sudah tidak dapat dibayar. Hubungi Support jika pembayaran sudah dilakukan.</p>

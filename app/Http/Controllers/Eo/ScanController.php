@@ -17,14 +17,31 @@ class ScanController extends Controller
 
     private const MANIFEST_PAGE = 1500;
 
+    /** EO id for this operator, or null when platform admin may see every ticket. */
+    private function scanScope(): ?int
+    {
+        $user = auth()->user();
+        if ($user?->isAdmin() || $user?->isOfficer()) {
+            return null;
+        }
+
+        return $this->eoId();
+    }
+
     public function index()
     {
-        $eoId = $this->eoId();
+        $eoId = $this->scanScope();
+        $today = now()->toDateString();
+
+        $countQuery = TicketCheckin::whereDate('checkin_date', $today)
+            ->whereHas('ticket.orderItem.order', function ($o) use ($eoId) {
+                if ($eoId !== null) {
+                    $o->where('eo_id', $eoId);
+                }
+            });
 
         return view('eo.scan.index', [
-            'todayCount' => TicketCheckin::whereDate('checkin_date', now()->toDateString())
-                ->whereHas('ticket.orderItem.order', fn ($o) => $o->where('eo_id', $eoId))
-                ->count(),
+            'todayCount' => $countQuery->count(),
         ]);
     }
 
@@ -38,10 +55,11 @@ class ScanController extends Controller
     /**
      * Today's admissible tickets for offline validation, paged by ticket id.
      * Only tickets that would pass the online checks right now are included.
+     * Platform admin gets every EO; EO staff only their own.
      */
     public function manifest(Request $request): JsonResponse
     {
-        $eoId = $this->eoId();
+        $eoId = $this->scanScope();
         $today = now()->toDateString();
         $after = (int) $request->query('after', 0);
 
@@ -52,7 +70,7 @@ class ScanController extends Controller
             ->join('products', 'products.id', '=', 'ticket_types.product_id')
             ->leftJoin('users', 'users.id', '=', 'orders.user_id')
             ->leftJoin('ticket_checkins', fn ($j) => $j->on('ticket_checkins.ticket_id', '=', 'tickets.id')->whereDate('ticket_checkins.checkin_date', $today))
-            ->where('orders.eo_id', $eoId)
+            ->when($eoId !== null, fn ($q) => $q->where('orders.eo_id', $eoId))
             ->whereIn('orders.status', [Order::PAID, Order::SENT])
             ->where('tickets.status', 'valid')
             ->where('tickets.id', '>', $after)

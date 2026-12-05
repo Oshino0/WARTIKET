@@ -41,20 +41,7 @@
       </div>
     </section>
 
-    @if ($order->status === \App\Models\Order::PENDING_VERIFICATION)
-      <div class="mt-5 flex flex-wrap gap-3">
-        <form action="{{ route('admin.orders.verify', $order) }}" method="POST"
-              onsubmit="return confirm('Konfirmasi pesanan dan kirim e-tiket ke {{ addslashes($order->buyer_email) }}?')">
-          @csrf
-          <button class="btn btn-primary">Konfirmasi &amp; kirim tiket</button>
-        </form>
-        <form action="{{ route('admin.orders.reject', $order) }}" method="POST"
-              onsubmit="return confirm('Tolak pesanan ini dan kembalikan stok tiket?')">
-          @csrf
-          <button class="btn btn-danger">Tolak pesanan</button>
-        </form>
-      </div>
-    @elseif ($order->status === \App\Models\Order::SENT)
+    @if ($order->status === \App\Models\Order::SENT)
       <section class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
         <h2 class="font-bold text-emerald-900">Tiket telah dikirim</h2>
         <ul class="mt-3 space-y-2 text-sm text-emerald-900">

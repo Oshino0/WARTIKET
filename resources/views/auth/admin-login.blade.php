@@ -7,8 +7,8 @@
       <img src="{{ asset('images/logo.png') }}" alt="JualTiket" class="h-9 w-9 object-contain" width="36" height="36">
       <span>JualTiket</span>
     </a>
-    <h1 class="mt-6 text-2xl font-bold">Masuk admin</h1>
-    <p class="mt-1 text-sm text-gray-500">Gunakan akun admin untuk membuka panel pengelolaan.</p>
+    <h1 class="mt-6 text-2xl font-bold">Masuk pengelola</h1>
+    <p class="mt-1 text-sm text-gray-500">Untuk admin platform dan Event Organizer (termasuk staf lapangan).</p>
 
     <form action="{{ route('admin.authenticate') }}" method="POST" class="mt-6 space-y-4">
       @csrf

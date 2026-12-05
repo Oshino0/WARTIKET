@@ -1,4 +1,10 @@
-@extends('layouts.eo')
+@php
+  $scanLayout = auth()->user()?->isAdmin() ? 'layouts.admin' : 'layouts.eo';
+  $scanCheck = auth()->user()?->isAdmin() ? route('admin.scan.check') : route('eo.scan.check');
+  $scanManifest = auth()->user()?->isAdmin() ? route('admin.scan.manifest') : route('eo.scan.manifest');
+  $scanSync = auth()->user()?->isAdmin() ? route('admin.scan.sync') : route('eo.scan.sync');
+@endphp
+@extends($scanLayout)
 @section('title', 'Scan Barcode')
 @section('content')
   <div class="mx-auto max-w-xl">
@@ -37,7 +43,7 @@
 
   <script>
     (function () {
-      var url = @json(route('eo.scan.check')), csrf = document.querySelector('meta[name=csrf-token]').content;
+      var url = @json($scanCheck), csrf = document.querySelector('meta[name=csrf-token]').content;
       var panel = document.getElementById('panel'), title = document.getElementById('title'), msg = document.getElementById('message');
       var detail = document.getElementById('detail'), log = document.getElementById('log'), count = document.getElementById('count');
       var input = document.getElementById('code'), busy = false, lastCode = '', lastAt = 0;
@@ -142,7 +148,7 @@
         try {
           var rows = [], after = 0, today = null;
           do {
-            var res = await fetch(@json(route('eo.scan.manifest')) + '?after=' + after, { headers: { 'Accept': 'application/json' } });
+            var res = await fetch(@json($scanManifest) + '?after=' + after, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) throw new Error(res.status);
             var j = await res.json(); today = j.today;
             j.tickets.forEach(function (t) { t.cu = String(t.c).toUpperCase(); rows.push(t); });
@@ -168,7 +174,7 @@
         try {
           var items = (await getAll('queue')).slice(0, 100);
           if (items.length) {
-            var res = await fetch(@json(route('eo.scan.sync')), {
+            var res = await fetch(@json($scanSync), {
               method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
               body: JSON.stringify({ scans: items.map(function (x) { return { code: x.code, scanned_at: x.at }; }) })
             });

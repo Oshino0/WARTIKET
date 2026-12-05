@@ -184,6 +184,12 @@ class OrderService
             throw ValidationException::withMessages(['items' => 'Ada tipe tiket yang tidak ditemukan. Muat ulang halaman dan coba lagi.']);
         }
 
+        // One order = one event (and therefore one EO / platform owner).
+        $productIds = $types->map(fn (TicketType $t) => $t->product_id)->unique();
+        if ($productIds->count() > 1) {
+            $this->fail('Satu pesanan hanya boleh berisi tiket dari satu acara. Pilih ulang tiket dari halaman acara.');
+        }
+
         $lines = [];
         $subtotal = 0.0;
 

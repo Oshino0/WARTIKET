@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthController;
-use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer;
 use App\Http\Controllers\Eo;
@@ -61,14 +60,9 @@ Route::post('/payment/midtrans/notification', [PaymentController::class, 'midtra
 
 /*
 |--------------------------------------------------------------------------
-| Customer (buying is customer-only, per the access matrix)
+| Customer checkout (no cart — pick tickets on the product page, go straight here)
 |--------------------------------------------------------------------------
 */
-Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-Route::post('/cart/{product}', [CartController::class, 'store'])->name('cart.store');
-Route::match(['put', 'patch'], '/cart/{ticketType}', [CartController::class, 'update'])->name('cart.update');
-Route::delete('/cart/{ticketType}', [CartController::class, 'destroy'])->name('cart.destroy');
-
 Route::get('/checkout', [CheckoutController::class, 'review'])->name('checkout.review');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:6,1')->name('checkout.store');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])
@@ -115,9 +109,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
 
     Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
-    Route::post('orders/{order}/verify', [Admin\OrderController::class, 'verify'])->name('orders.verify');
     Route::post('orders/{order}/resend', [Admin\OrderController::class, 'resend'])->name('orders.resend');
-    Route::post('orders/{order}/reject', [Admin\OrderController::class, 'reject'])->name('orders.reject');
 
     Route::get('products/{product}/email', [Admin\ProductEmailController::class, 'edit'])->name('products.email.edit');
     Route::put('products/{product}/email', [Admin\ProductEmailController::class, 'update'])->name('products.email.update');
@@ -130,20 +122,32 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::get('email/preview', [Admin\EmailSettingController::class, 'preview'])->name('email.preview');
     Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
 
+    Route::get('account', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
+    Route::put('account', [\App\Http\Controllers\AccountController::class, 'update'])->name('account.update');
+    Route::resource('accounts', Admin\AccountController::class)->except(['show', 'destroy']);
+
     Route::resource('eo-accounts', Admin\EoAccountController::class)->except(['show', 'destroy']);
     Route::post('eo-accounts/{eoAccount}/payouts', [Admin\EoAccountController::class, 'storePayout'])->name('eo-accounts.payouts.store');
+
+    // Platform admin scan (platform-owned + any EO tickets).
+    Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
+    Route::get('scan/manifest', [Eo\ScanController::class, 'manifest'])->middleware('throttle:30,1')->name('scan.manifest');
+    Route::post('scan/sync', [Eo\ScanController::class, 'sync'])->middleware('throttle:30,1')->name('scan.sync');
+    Route::post('scan/check', [Eo\ScanController::class, 'check'])->middleware('throttle:240,1')->name('scan.check');
 });
 
 /*
 |--------------------------------------------------------------------------
 | Event Organizer workspace (staff share the prefix; manager-only routes
-| are added in a nested EnsureRole:eo group in later stages)
+| are nested under EnsureRole:eo).
 |--------------------------------------------------------------------------
 */
 Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_staff'])->group(function () {
     Route::get('/dashboard', [Eo\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('account', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
+    Route::put('account', [\App\Http\Controllers\AccountController::class, 'update'])->name('account.update');
 
-    // Field operations: Admin EO and gate staff.
+    // Field operations: EO manager and gate staff.
     Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
     Route::get('scan/manifest', [Eo\ScanController::class, 'manifest'])->middleware('throttle:30,1')->name('scan.manifest');
     Route::post('scan/sync', [Eo\ScanController::class, 'sync'])->middleware('throttle:30,1')->name('scan.sync');
@@ -158,7 +162,7 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
     Route::get('ots/{order}/receipt', [Eo\OtsController::class, 'receipt'])->name('ots.receipt');
     Route::post('ots/{order}/email', [Eo\OtsController::class, 'email'])->middleware('throttle:10,1')->name('ots.email');
 
-    // Manager-only (Admin EO). Field staff never reach these.
+    // Manager-only (EO). Field staff never reach these.
     Route::middleware(EnsureRole::class.':eo')->group(function () {
         Route::resource('categories', Eo\CategoryController::class)->except('show');
         Route::resource('products', Eo\ProductController::class)->except('show');

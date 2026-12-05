@@ -3,12 +3,11 @@
 @section('content')
   <h1 class="text-2xl font-bold">Dashboard</h1>
 
-  <dl class="mt-6 grid gap-px overflow-hidden rounded-2xl border border-violet-100 bg-violet-100 sm:grid-cols-4 lg:grid-cols-8">
+  <dl class="mt-6 grid gap-px overflow-hidden rounded-2xl border border-violet-100 bg-violet-100 sm:grid-cols-4 lg:grid-cols-7">
     @foreach ([
       ['Omzet (dibayar)', \App\Support\Money::rp($stats['revenue'])],
       ['Total pesanan', number_format($stats['orders'], 0, ',', '.')],
       ['Menunggu bayar', number_format($stats['pending'], 0, ',', '.')],
-      ['Menunggu verifikasi', number_format($stats['pending_verification'], 0, ',', '.')],
       ['Tiket terjual', number_format($stats['tickets_sold'], 0, ',', '.')],
       ['Tiket dicadangkan', number_format($stats['reserved'], 0, ',', '.')],
       ['Produk aktif', number_format($stats['products'], 0, ',', '.')],

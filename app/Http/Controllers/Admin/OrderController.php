@@ -41,24 +41,10 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
-    public function verify(Order $order, OrderVerificationService $verification): RedirectResponse
-    {
-        $verification->confirmAndSend($order);
-
-        return redirect()->route('admin.orders.show', $order)->with('status', 'Tiket dibuat dan email berhasil dikirim.');
-    }
-
     public function resend(Order $order, OrderVerificationService $verification): RedirectResponse
     {
         $verification->resend($order);
 
         return redirect()->route('admin.orders.show', $order)->with('status', 'E-tiket berhasil dikirim ulang.');
-    }
-
-    public function reject(Order $order, OrderVerificationService $verification): RedirectResponse
-    {
-        $verification->reject($order);
-
-        return redirect()->route('admin.orders.show', $order)->with('status', 'Pesanan ditolak dan stok tiket dikembalikan.');
     }
 }

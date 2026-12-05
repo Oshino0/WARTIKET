@@ -6,7 +6,6 @@ use App\Mail\GuestOrderTickets;
 use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Ticket;
-use App\Models\TicketType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -15,51 +14,6 @@ use RuntimeException;
 
 class OrderVerificationService
 {
-    public function confirmAndSend(Order $order): void
-    {
-        $this->ensureDeliverableMailer();
-
-        DB::transaction(function () use ($order): void {
-            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
-
-            if ($lockedOrder->status !== Order::PENDING_VERIFICATION) {
-                throw ValidationException::withMessages([
-                    'order' => 'Pesanan ini sudah diproses dan tidak dapat dikonfirmasi kembali.',
-                ]);
-            }
-
-            $sequence = 0;
-            foreach ($lockedOrder->items()->orderBy('ticket_type_id')->get() as $item) {
-                $type = TicketType::withTrashed()->whereKey($item->ticket_type_id)->lockForUpdate()->firstOrFail();
-
-                if ($type->reserved < $item->quantity) {
-                    throw ValidationException::withMessages([
-                        'order' => 'Stok tiket yang dicadangkan tidak sesuai. Periksa stok sebelum melanjutkan.',
-                    ]);
-                }
-
-                $type->sold += $item->quantity;
-                $type->reserved -= $item->quantity;
-                $type->save();
-
-                for ($i = 0; $i < $item->quantity; $i++) {
-                    $sequence++;
-                    Ticket::create([
-                        'order_item_id' => $item->id,
-                        'ticket_code' => $lockedOrder->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT),
-                        'qr_token' => Str::random(48),
-                    ]);
-                }
-            }
-
-            $lockedOrder->load(['items.tickets', 'items.ticketType.product']);
-            Mail::to($lockedOrder->buyer_email)->send(new GuestOrderTickets($lockedOrder));
-
-            $lockedOrder->update(['status' => Order::SENT]);
-            AuditLog::record('order.guest_sent', $lockedOrder);
-        });
-    }
-
     public function sendPaidTickets(Order $order): void
     {
         $this->ensureDeliverableMailer();
@@ -142,34 +96,6 @@ class OrderVerificationService
 
         Mail::to($order->buyer_email)->send(new GuestOrderTickets($order));
         AuditLog::record('order.guest_resent', $order);
-    }
-
-    public function reject(Order $order): void
-    {
-        DB::transaction(function () use ($order): void {
-            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
-
-            if ($lockedOrder->status !== Order::PENDING_VERIFICATION) {
-                throw ValidationException::withMessages([
-                    'order' => 'Hanya pesanan yang menunggu verifikasi yang dapat ditolak.',
-                ]);
-            }
-
-            foreach ($lockedOrder->items()->orderBy('ticket_type_id')->get() as $item) {
-                $type = TicketType::withTrashed()->whereKey($item->ticket_type_id)->lockForUpdate()->firstOrFail();
-
-                if ($type->reserved < $item->quantity) {
-                    throw ValidationException::withMessages([
-                        'order' => 'Stok tiket yang dicadangkan tidak sesuai. Periksa stok sebelum menolak.',
-                    ]);
-                }
-
-                $type->decrement('reserved', $item->quantity);
-            }
-
-            $lockedOrder->update(['status' => Order::REJECTED]);
-            AuditLog::record('order.guest_rejected', $lockedOrder);
-        });
     }
 
     private function ensureDeliverableMailer(): void

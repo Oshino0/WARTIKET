@@ -13,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('admin/*') ? route('admin.login') : route('login'),
+            fn (Request $request) => $request->is('admin/*', 'eo/*', 'officer/*') ? route('admin.login') : route('login'),
         );
         $middleware->validateCsrfTokens(except: [
             'payment/midtrans/notification',

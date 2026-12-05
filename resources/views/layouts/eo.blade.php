@@ -20,6 +20,9 @@
         ['eo.upgrade.index', 'Upgrade Tiket', 'eo/upgrade*', false],
         ['eo.staff.index', 'Staf Lapangan', 'eo/staff*', true],
       ],
+      'Akun' => [
+        ['eo.account.edit', 'Akun saya', 'eo/account', false],
+      ],
     ];
   @endphp
   <div class="md:flex">

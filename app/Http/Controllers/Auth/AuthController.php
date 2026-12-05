@@ -17,12 +17,15 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    /** Roles that sign in through /admin (everyone except customers). */
+    private const BACKOFFICE = [User::ROLE_ADMIN, User::ROLE_OFFICER, User::ROLE_EO, User::ROLE_EO_STAFF];
+
     public function showAdminLogin(Request $request): Response|RedirectResponse
     {
-        if ($request->user()) {
-            abort_unless($request->user()->isAdmin(), 403);
+        if ($user = $request->user()) {
+            abort_unless(in_array($user->role, self::BACKOFFICE, true), 403);
 
-            return redirect()->route('admin.dashboard');
+            return redirect()->to($this->homeFor($user));
         }
 
         return response()->view('auth.admin-login');
@@ -35,23 +38,23 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt([
-            ...$credentials,
-            'is_active' => true,
-            'role' => User::ROLE_ADMIN,
-        ], $request->boolean('remember'))) {
+        // Inactive accounts are refused here (is_active = true is part of the lookup).
+        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))
+            || ! in_array($request->user()->role, self::BACKOFFICE, true)) {
+            Auth::logout();
+
             return back()
-                ->withErrors(['email' => 'Email atau kata sandi admin salah, atau akun tidak aktif.'])
+                ->withErrors(['email' => 'Email atau kata sandi salah, atau akun tidak aktif.'])
                 ->onlyInput('email');
         }
 
         $request->session()->regenerate();
 
         // Never use "intended" here: a stale URL from earlier browsing (a product page, say) would
-        // send the admin there instead of the dashboard.
+        // send the user there instead of their own dashboard.
         $request->session()->forget('url.intended');
 
-        return redirect()->route('admin.dashboard');
+        return redirect()->to($this->homeFor($request->user()));
     }
 
     public function login(Request $request): RedirectResponse
@@ -62,30 +65,33 @@ class AuthController extends Controller
         ]);
 
         // Inactive accounts are refused here (is_active = true is part of the lookup).
-        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))
-            || $request->user()->isAdmin()) {
-            Auth::logout();
-
+        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'Email atau kata sandi salah, atau akun tidak aktif.'])
                 ->onlyInput('email');
         }
 
+        if ($request->user()->role !== User::ROLE_CUSTOMER) {
+            Auth::logout();
+
+            return back()
+                ->withErrors(['email' => 'Akun pengelola dan Event Organizer masuk lewat halaman /admin.'])
+                ->onlyInput('email');
+        }
+
         $request->session()->regenerate();
 
-        if ($request->user()->isOfficer()) {
-            $request->session()->forget('url.intended');
-
-            return redirect()->route('officer.dashboard');
-        }
-
-        if ($request->user()->isEo() || $request->user()->isEoStaff()) {
-            $request->session()->forget('url.intended');
-
-            return redirect()->route('eo.dashboard');
-        }
-
         return redirect()->intended(route('home'));
+    }
+
+    private function homeFor(User $user): string
+    {
+        return match ($user->role) {
+            User::ROLE_ADMIN => route('admin.dashboard'),
+            User::ROLE_OFFICER => route('officer.dashboard'),
+            User::ROLE_EO, User::ROLE_EO_STAFF => route('eo.dashboard'),
+            default => route('home'),
+        };
     }
 
     public function showRegister()
@@ -120,10 +126,12 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $backoffice = in_array($request->user()?->role, self::BACKOFFICE, true);
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()->route($backoffice ? 'admin.login' : 'home');
     }
 }

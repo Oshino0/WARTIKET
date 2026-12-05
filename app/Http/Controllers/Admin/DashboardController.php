@@ -17,7 +17,6 @@ class DashboardController extends Controller
                 'revenue' => Order::whereIn('status', Order::REVENUE_STATUSES)->sum('total'),
                 'orders' => Order::count(),
                 'pending' => Order::pending()->count(),
-                'pending_verification' => Order::where('status', Order::PENDING_VERIFICATION)->count(),
                 'tickets_sold' => TicketType::withTrashed()->sum('sold'),
                 'reserved' => TicketType::withTrashed()->sum('reserved'),
                 'products' => Product::where('status', Product::PUBLISHED)->count(),

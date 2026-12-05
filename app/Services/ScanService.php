@@ -17,8 +17,12 @@ class ScanService
     public const WRONG_DAY = 'wrong_day';
     public const INVALID = 'invalid';
 
-    /** Find a ticket by QR token or printed code, only inside one EO's own events. */
-    public function find(string $code, int $eoId): ?Ticket
+    /**
+     * Find a ticket by QR token or printed code.
+     * - EO / EO staff: only tickets whose order.eo_id matches.
+     * - Platform admin (or when $eoId is null): any ticket on the platform.
+     */
+    public function find(string $code, ?int $eoId): ?Ticket
     {
         $code = trim($code);
         if ($code === '' || strlen($code) > 100) {
@@ -29,17 +33,38 @@ class ScanService
             ->where(fn ($q) => $q->where('qr_token', $code)->orWhere('ticket_code', $code))
             ->first();
 
+        if (! $ticket) {
+            return null;
+        }
+
+        // Platform-wide scan (admin): no EO filter.
+        if ($eoId === null) {
+            return $ticket;
+        }
+
         // Another EO's ticket is reported as "not found", never as "belongs to someone else".
-        return $ticket && $ticket->orderItem?->order?->eo_id === $eoId ? $ticket : null;
+        return $ticket->orderItem?->order?->eo_id === $eoId ? $ticket : null;
     }
 
     /** Time of the scan being processed (differs from now() when replaying an offline queue). */
     private ?Carbon $stamp = null;
 
-    public function check(User $operator, string $code, ?string $device = null, ?Carbon $at = null): array
+    /** Scope for this operator: their EO id, or null when they may scan the whole platform. */
+    private function scopeEoId(User $operator): ?int
     {
+        if ($operator->isAdmin() || $operator->isOfficer()) {
+            return null; // platform-wide
+        }
+
         $eoId = $operator->ownerEoId();
         abort_unless($eoId, 403);
+
+        return $eoId;
+    }
+
+    public function check(User $operator, string $code, ?string $device = null, ?Carbon $at = null): array
+    {
+        $eoId = $this->scopeEoId($operator);
 
         $now = ($at ?? now())->copy()->startOfSecond();
         $this->stamp = $now;
@@ -98,8 +123,7 @@ class ScanService
      */
     public function sync(User $operator, array $scans, ?string $device = null): array
     {
-        $eoId = $operator->ownerEoId();
-        abort_unless($eoId, 403);
+        $eoId = $this->scopeEoId($operator);
 
         $out = [];
         foreach ($scans as $scan) {

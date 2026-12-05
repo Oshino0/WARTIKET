@@ -12,5 +12,6 @@
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" value="1" class="rounded border-gray-300 text-brand focus:ring-brand"> Ingat saya</label>
       <button class="btn btn-primary w-full">Masuk</button>
     </form>
+    <p class="mt-4 text-center text-sm text-gray-500">Admin atau Event Organizer? <a href="{{ route('admin.login') }}" class="font-medium text-brand hover:underline">Masuk di sini</a></p>
   </div>
 @endsection
