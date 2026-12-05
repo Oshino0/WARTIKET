@@ -7,6 +7,13 @@
       <p class="text-sm text-gray-600">Masuk hari ini: <strong id="count">{{ $todayCount }}</strong></p>
     </div>
 
+    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-100 px-3 py-2 text-xs text-gray-600">
+      <span id="net" role="status">Memeriksa koneksi…</span>
+      <span id="offline-info">Data offline: belum ada</span>
+      <button type="button" id="refresh-offline" class="font-semibold text-brand hover:underline">Perbarui data offline</button>
+    </div>
+    <div id="conflicts" class="mt-2 hidden rounded-xl bg-red-50 px-3 py-2 text-xs text-red-800" role="alert"></div>
+
     <div id="panel" class="mt-4 rounded-2xl border-2 border-gray-200 bg-white p-6 text-center transition-colors" role="status" aria-live="assertive">
       <p id="title" class="text-2xl font-extrabold text-gray-400">Siap memindai</p>
       <p id="message" class="mt-2 text-gray-500">Arahkan kamera ke QR tiket, atau ketik/scan kode di bawah.</p>
@@ -81,6 +88,129 @@
         else { beep(r.result === 'wrong_day' ? [440, 440] : [220, 180, 220]); if (navigator.vibrate) navigator.vibrate([150, 80, 150]); }
       }
 
+      // ---------- Offline store (IndexedDB): today's admissible tickets + queue of scans not yet synced ----------
+      var dbp;
+      function idb() {
+        return dbp = dbp || new Promise(function (ok, fail) {
+          var r = indexedDB.open('eo-scan', 1);
+          r.onupgradeneeded = function () {
+            var d = r.result;
+            d.createObjectStore('tickets', { keyPath: 't' }).createIndex('cu', 'cu');
+            d.createObjectStore('queue', { keyPath: 'q', autoIncrement: true });
+            d.createObjectStore('meta');
+          };
+          r.onsuccess = function () { ok(r.result); };
+          r.onerror = function () { fail(r.error); };
+        });
+      }
+      function run(store, mode, fn) {
+        return idb().then(function (d) {
+          return new Promise(function (ok, fail) {
+            var t = d.transaction(store, mode), res = fn(t.objectStore(store), t);
+            t.oncomplete = function () { ok(res && 'result' in res ? res.result : undefined); };
+            t.onerror = t.onabort = function () { fail(t.error); };
+          });
+        });
+      }
+      function reqP(r) { return new Promise(function (ok, fail) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { fail(r.error); }; }); }
+      function getAll(store) { return idb().then(function (d) { return reqP(d.transaction(store).objectStore(store).getAll()); }); }
+      function countOf(store) { return idb().then(function (d) { return reqP(d.transaction(store).objectStore(store).count()); }); }
+      function getMeta(k) { return idb().then(function (d) { return reqP(d.transaction('meta').objectStore('meta').get(k)); }); }
+      function findLocal(code) {
+        return idb().then(function (d) {
+          var st = d.transaction('tickets').objectStore('tickets');
+          return reqP(st.get(code)).then(function (hit) { return hit || reqP(st.index('cu').get(code.toUpperCase())); });
+        });
+      }
+      function putLocal(rec) { return run('tickets', 'readwrite', function (st) { st.put(rec); }); }
+
+      var netEl = document.getElementById('net'), infoEl = document.getElementById('offline-info'), conflictsEl = document.getElementById('conflicts');
+      var hasManifest = false, syncing = false, refreshing = false;
+
+      async function renderStatus() {
+        var q = await countOf('queue').catch(function () { return 0; });
+        netEl.textContent = (navigator.onLine ? 'Online' : 'Offline – memakai data tersimpan') + (q ? ' • ' + q + ' scan menunggu sinkron' : '');
+        netEl.className = navigator.onLine ? '' : 'font-semibold text-amber-700';
+        var meta = await getMeta('info').catch(function () { return null; });
+        infoEl.textContent = meta ? 'Data offline: ' + meta.count + ' tiket • ' + meta.at : 'Data offline: belum ada';
+        hasManifest = !!meta;
+      }
+
+      async function loadManifest() {
+        if (refreshing || !navigator.onLine) return;
+        refreshing = true; infoEl.textContent = 'Mengunduh data offline…';
+        try {
+          var rows = [], after = 0, today = null;
+          do {
+            var res = await fetch(@json(route('eo.scan.manifest')) + '?after=' + after, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) throw new Error(res.status);
+            var j = await res.json(); today = j.today;
+            j.tickets.forEach(function (t) { t.cu = String(t.c).toUpperCase(); rows.push(t); });
+            after = j.next;
+          } while (after);
+
+          // Scans still waiting in the queue must stay marked as used after a refresh.
+          var queued = await getAll('queue'), byToken = {};
+          queued.forEach(function (x) { byToken[x.code] = x.hm; });
+          rows.forEach(function (t) { if (!t.u && byToken[t.t]) t.u = byToken[t.t]; });
+
+          await run('tickets', 'readwrite', function (st) { st.clear(); rows.forEach(function (r) { st.put(r); }); });
+          await run('meta', 'readwrite', function (st) {
+            st.put({ today: today, count: rows.length, at: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }, 'info');
+          });
+        } catch (e) { /* keep the previous data; the strip shows its age */ }
+        refreshing = false; renderStatus();
+      }
+
+      async function syncQueue() {
+        if (syncing || !navigator.onLine) return;
+        syncing = true;
+        try {
+          var items = (await getAll('queue')).slice(0, 100);
+          if (items.length) {
+            var res = await fetch(@json(route('eo.scan.sync')), {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+              body: JSON.stringify({ scans: items.map(function (x) { return { code: x.code, scanned_at: x.at }; }) })
+            });
+            if (!res.ok) throw new Error(res.status);
+            var out = (await res.json()).results;
+            await run('queue', 'readwrite', function (st) { items.forEach(function (x) { st.delete(x.q); }); });
+            var bad = out.filter(function (r) { return r.result !== 'valid'; });
+            if (bad.length) {
+              conflictsEl.classList.remove('hidden');
+              conflictsEl.innerHTML = '<strong>' + bad.length + ' scan offline ditolak server</strong> (mis. tiket sudah dipakai di gate lain):<br>'
+                + bad.map(function (r) { return esc(r.code) + ' – ' + esc(r.message); }).join('<br>');
+            }
+          }
+        } catch (e) { /* try again on the next tick */ }
+        syncing = false; renderStatus();
+        if ((await countOf('queue').catch(function () { return 0; })) > 0 && navigator.onLine) setTimeout(syncQueue, 1500);
+      }
+
+      async function offlineCheck(code) {
+        if (!hasManifest) {
+          return { result: 'invalid', title: 'Tidak Ada Data Offline', message: 'Koneksi terputus dan data offline belum diunduh. Sambungkan internet lalu tekan "Perbarui data offline".', ticket: null };
+        }
+        var rec = await findLocal(code);
+        if (!rec) {
+          return { result: 'invalid', title: 'Tidak Valid (Offline)', message: 'Kode tidak ada di daftar tiket hari ini: salah hari, belum lunas, atau bukan event ini.', ticket: null };
+        }
+        var info = { code: rec.c, buyer: rec.b, event: rec.e, type: rec.y, valid_for: rec.v, source: rec.s + ' • offline', history: [] };
+        if (rec.u) return { result: 'used', title: 'Tiket Sudah Dipakai', message: 'Tiket Sudah Dipakai pada pukul ' + rec.u + '.', ticket: info };
+
+        var now = new Date(), hm = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+        rec.u = hm; await putLocal(rec);
+        await run('queue', 'readwrite', function (st) { st.add({ code: rec.t, at: now.toISOString(), hm: hm }); });
+        return { result: 'valid', title: 'Valid – Silakan Masuk', message: 'Check-in offline pukul ' + hm + '. Akan disinkronkan saat online.', ticket: info };
+      }
+
+      async function markLocalUsed(ticketCode) {
+        try {
+          var rec = await findLocal(ticketCode);
+          if (rec && !rec.u) { rec.u = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':'); await putLocal(rec); }
+        } catch (e) {}
+      }
+
       async function check(code) {
         code = (code || '').trim();
         if (!code || busy) return;
@@ -88,14 +218,40 @@
         if (code === lastCode && now - lastAt < 2500) return; // camera sees the same QR for several frames
         busy = true; lastCode = code; lastAt = now;
         try {
-          var res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify({ code: code }) });
-          if (!res.ok) throw new Error(res.status);
-          show(await res.json());
+          var result = null;
+          if (navigator.onLine) {
+            try {
+              var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 4000);
+              var res = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify({ code: code }) });
+              clearTimeout(timer);
+              if (res.status === 401 || res.status === 419) {
+                result = { result: 'invalid', title: 'Sesi Berakhir', message: 'Muat ulang halaman dan login kembali.', ticket: null };
+              } else if (res.ok) {
+                result = await res.json();
+                if (result.result === 'valid' && result.ticket) markLocalUsed(result.ticket.code);
+              }
+            } catch (e) { /* network failure or timeout: fall through to the offline copy */ }
+          }
+          if (!result) { result = await offlineCheck(code); lastCode = ''; }
+          show(result); renderStatus();
         } catch (e) {
-          show({ result: 'invalid', title: 'Gagal Menghubungi Server', message: 'Periksa koneksi internet lalu scan ulang.', ticket: null });
+          show({ result: 'invalid', title: 'Gagal Memproses', message: 'Scan ulang atau gunakan input kode manual.', ticket: null });
           lastCode = '';
         } finally { busy = false; }
       }
+
+      document.getElementById('refresh-offline').addEventListener('click', function () { loadManifest().then(syncQueue); });
+      window.addEventListener('online', function () { renderStatus(); syncQueue().then(loadManifest); });
+      window.addEventListener('offline', renderStatus);
+      setInterval(function () { syncQueue(); }, 20000);
+      setInterval(function () { if (!busy) loadManifest(); }, 300000);
+      // Do not leave ticket tokens on a shared device after logout.
+      document.querySelectorAll('form[action$="/logout"]').forEach(function (f) {
+        f.addEventListener('submit', function () { try { indexedDB.deleteDatabase('eo-scan'); } catch (e) {} });
+      });
+      // Yesterday's list is useless today: drop it when the date changed.
+      getMeta('info').then(function (m) { return m && m.today !== new Date().toLocaleDateString('sv-SE') ? run('tickets', 'readwrite', function (st) { st.clear(); }) : null; })
+        .catch(function () {}).then(renderStatus).then(function () { return navigator.onLine ? syncQueue().then(loadManifest) : null; });
 
       document.getElementById('manual').addEventListener('submit', function (e) {
         e.preventDefault(); var c = input.value; input.value = ''; lastCode = ''; check(c); input.focus();

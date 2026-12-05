@@ -145,6 +145,8 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
 
     // Field operations: Admin EO and gate staff.
     Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
+    Route::get('scan/manifest', [Eo\ScanController::class, 'manifest'])->middleware('throttle:30,1')->name('scan.manifest');
+    Route::post('scan/sync', [Eo\ScanController::class, 'sync'])->middleware('throttle:30,1')->name('scan.sync');
     Route::post('scan/check', [Eo\ScanController::class, 'check'])->middleware('throttle:240,1')->name('scan.check');
 
     Route::get('upgrade', [Eo\UpgradeController::class, 'index'])->name('upgrade.index');
