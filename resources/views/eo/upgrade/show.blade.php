@@ -1,7 +1,7 @@
 @extends('layouts.eo')
 @section('title', 'Upgrade Tiket')
 @section('content')
-  @php $item = $ticket->orderItem; $paid = (float) $item->unit_price; @endphp
+  @php $item = $ticket->orderItem; @endphp
   <div class="mx-auto max-w-xl">
     <a href="{{ route('eo.upgrade.index') }}" class="text-sm text-gray-500 hover:text-brand">← Cari tiket lain</a>
     <h1 class="mt-2 text-2xl font-bold">Upgrade Tiket</h1>

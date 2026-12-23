@@ -17,7 +17,7 @@
           <li class="flex items-center justify-between gap-3 p-4">
             <div class="min-w-0">
               <p class="font-mono text-sm font-medium">{{ $t->ticket_code }}</p>
-              <p class="text-sm">{{ $item->ticket_type_name_snapshot }} • {{ \App\Support\Money::rp($item->unit_price) }}</p>
+              <p class="text-sm">{{ $item->ticket_type_name_snapshot }} • {{ \App\Support\Money::rp($paidValues[$t->id]) }}</p>
               <p class="truncate text-xs text-gray-500">{{ $item->order->buyer_name ?? $item->order->user?->name }}
                 @if ($item->ticketType?->pass_type === 'daily') • {{ $item->ticketType->valid_date?->translatedFormat('d M Y') }}@endif</p>
               @if ($blocker)<p class="mt-1 text-xs text-red-600">{{ $blocker }}</p>@endif

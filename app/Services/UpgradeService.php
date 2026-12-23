@@ -61,12 +61,27 @@ class UpgradeService
         return null;
     }
 
+    /**
+     * Everything already paid for this seat. An upgraded ticket's own order item only holds the
+     * difference, so add up the whole upgrade chain or the next upgrade overcharges.
+     */
+    public function paidValue(Ticket $ticket): float
+    {
+        $total = 0.0;
+
+        for ($current = $ticket; $current; $current = $current->upgradedFrom()->with('orderItem')->first()) {
+            $total += (float) $current->orderItem->unit_price;
+        }
+
+        return round($total, 2);
+    }
+
     /** Higher-priced classes of the same event that are valid today and still have stock. */
     public function targets(Ticket $ticket): Collection
     {
         $item = $ticket->orderItem;
         $today = now()->startOfDay();
-        $paid = (float) $item->unit_price;
+        $paid = $this->paidValue($ticket);
 
         return TicketType::with('product')
             ->where('product_id', $item->ticketType->product_id)
@@ -113,7 +128,7 @@ class UpgradeService
                 $this->fail('Tiket tujuan tidak berlaku hari ini.');
             }
 
-            $paid = round((float) $oldItem->unit_price, 2);
+            $paid = $this->paidValue($old);
             $diff = round((float) $target->price - $paid, 2);
             if ($diff <= 0) {
                 $this->fail('Tiket tujuan harus lebih tinggi dari tiket saat ini.');

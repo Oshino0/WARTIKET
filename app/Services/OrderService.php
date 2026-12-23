@@ -144,8 +144,13 @@ class OrderService
         $count = 0;
 
         Order::pending()->where('expires_at', '<=', now())->orderBy('id')->each(function (Order $order) use (&$count) {
-            if ($this->release($order, Order::EXPIRED)) {
-                $count++;
+            // One order with inconsistent stock must not stop every later order from expiring.
+            try {
+                if ($this->release($order, Order::EXPIRED)) {
+                    $count++;
+                }
+            } catch (ValidationException $e) {
+                report($e);
             }
         });
 

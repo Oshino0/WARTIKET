@@ -109,6 +109,17 @@ class GuestCheckoutTest extends TestCase
         $this->get(route('admin.dashboard'))->assertOk();
     }
 
+    public function test_admin_orders_list_shows_ticket_tier_and_quantity(): void
+    {
+        [, $type] = $this->placeGuestOrder(quantity: 2);
+        $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.index'))
+            ->assertOk()
+            ->assertSeeInOrder([$type->name, '× 2'], false);
+    }
+
     public function test_admin_confirmation_creates_tickets_and_emails_embedded_qr_codes(): void
     {
         Mail::fake();

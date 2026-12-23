@@ -39,7 +39,8 @@ class TicketImageTest extends TestCase
     public function test_a_background_image_changes_the_ticket(): void
     {
         Storage::fake('public');
-        Storage::disk('public')->put('email/latar.jpg', file_get_contents(UploadedFile::fake()->image('latar.jpg', 1000, 700)->getRealPath()));
+        $upload = UploadedFile::fake()->image('latar.jpg', 1000, 700); // keep a reference or the temp file is deleted
+        Storage::disk('public')->put('email/latar.jpg', file_get_contents($upload->getRealPath()));
 
         $plain = TicketImage::compose($this->details(), EmailTemplate::DEFAULTS);
         $withBackground = TicketImage::compose($this->details(), ['qr_background' => 'email/latar.jpg'] + EmailTemplate::DEFAULTS);

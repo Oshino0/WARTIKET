@@ -48,8 +48,11 @@ class EoAccountController extends Controller
             unset($data['password']);
         }
         $eoAccount->update($data);
-        // Deactivating an EO also locks its field staff out.
-        $eoAccount->staff()->update(['is_active' => $eoAccount->is_active]);
+        // Deactivating an EO also locks its field staff out. Never the other way round: saving an
+        // active EO must not revive staff the EO has deliberately switched off.
+        if (! $eoAccount->is_active) {
+            $eoAccount->staff()->update(['is_active' => false]);
+        }
         AuditLog::record('eo.updated', $eoAccount);
 
         return redirect()->route('admin.eo-accounts.index')->with('status', 'Akun EO disimpan.');

@@ -23,6 +23,7 @@ class UpgradeController extends Controller
         return view('eo.upgrade.index', [
             'code' => $code,
             'tickets' => $tickets,
+            'paidValues' => $tickets->mapWithKeys(fn ($t) => [$t->id => $upgrades->paidValue($t)]),
             'blockers' => $tickets->mapWithKeys(fn ($t) => [$t->id => $upgrades->blocker($t)]),
         ]);
     }
@@ -35,6 +36,7 @@ class UpgradeController extends Controller
         return view('eo.upgrade.show', [
             'ticket' => $ticket,
             'blocker' => $blocker,
+            'paid' => $upgrades->paidValue($ticket),
             'targets' => $blocker ? collect() : $upgrades->targets($ticket),
             'methods' => OtsService::METHODS,
         ]);

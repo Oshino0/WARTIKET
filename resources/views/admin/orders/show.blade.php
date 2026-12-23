@@ -41,6 +41,17 @@
       </div>
     </section>
 
+    @if ($order->status === \App\Models\Order::PAID)
+      <section class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <h2 class="font-bold text-amber-900">Sudah dibayar, tiket belum terkirim</h2>
+        @error('order')<p class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
+        <form class="mt-4" action="{{ route('admin.orders.resend', $order) }}" method="POST">
+          @csrf
+          <button class="btn btn-primary">Kirim e-tiket</button>
+        </form>
+      </section>
+    @endif
+
     @if ($order->status === \App\Models\Order::SENT)
       <section class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
         <h2 class="font-bold text-emerald-900">Tiket telah dikirim</h2>

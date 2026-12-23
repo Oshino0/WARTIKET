@@ -52,14 +52,14 @@ class BackofficeAccessTest extends TestCase
         $eo = $this->user(User::ROLE_EO, null, ['organization_name' => 'Org']);
         $base = ['name' => 'EO Baru', 'phone' => '0811', 'email' => $eo->email];
 
-        $this->actingAs($eo)->put(route('eo.account.update'), $base + ['email' => 'baru@test.id'])
+        $this->actingAs($eo)->put(route('eo.account.update'), array_merge($base, ['email' => 'baru@test.id']))
             ->assertSessionHasErrors('current_password');
-        $this->actingAs($eo)->put(route('eo.account.update'), $base + ['email' => 'baru@test.id', 'current_password' => 'salah'])
+        $this->actingAs($eo)->put(route('eo.account.update'), array_merge($base, ['email' => 'baru@test.id', 'current_password' => 'salah']))
             ->assertSessionHasErrors('current_password');
         $this->assertSame('eo@test.id', $eo->fresh()->email);
 
-        $this->actingAs($eo)->put(route('eo.account.update'), $base + [
-            'email' => 'baru@test.id', 'current_password' => 'password12',
+        $this->actingAs($eo)->put(route('eo.account.update'), [
+            ...$base, 'email' => 'baru@test.id', 'current_password' => 'password12',
             'password' => 'rahasia-baru-1', 'password_confirmation' => 'rahasia-baru-1',
         ])->assertSessionHasNoErrors();
 

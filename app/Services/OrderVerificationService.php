@@ -82,6 +82,13 @@ class OrderVerificationService
     {
         $this->ensureDeliverableMailer();
 
+        // Paid but never delivered (mail failed after payment): issue any missing tickets and send now.
+        if ($order->status === Order::PAID) {
+            $this->sendPaidTickets($order);
+
+            return;
+        }
+
         $order->loadMissing(['items.tickets', 'items.ticketType.product']);
 
         if (

@@ -35,12 +35,17 @@
   <p class="mt-2 text-xs text-gray-500">Ringkasan mengikuti filter tanggal dan sumber. "Belum dicairkan" selalu dihitung dari seluruh transaksi.</p>
 
   <div class="mt-5 rounded-2xl border border-violet-100 bg-white p-4">
-    @if ($withdrawalQuote['amount'] > 0)
-      <details>
-        <summary class="btn btn-primary inline-flex cursor-pointer">Withdraw semua saldo tersedia · {{ $rp($withdrawalQuote['amount']) }}</summary>
-        <p class="mt-3 text-sm text-gray-500">Permintaan ini mencakup {{ $withdrawalQuote['payments'] }} pembayaran Midtrans yang memenuhi syarat dan menunggu persetujuan admin.</p>
+    @if (floor($withdrawalQuote['amount']) >= 1)
+      <details @if ($errors->has('amount')) open @endif>
+        <summary class="btn btn-primary inline-flex cursor-pointer">Ajukan withdraw · maksimal {{ $rp($withdrawalQuote['amount']) }}</summary>
+        <p class="mt-3 text-sm text-gray-500">Nominal dapat diatur sampai saldo tersedia. Permintaan menunggu persetujuan admin.</p>
         <form action="{{ route('eo.withdrawals.store') }}" method="POST" class="mt-4 grid max-w-xl gap-3 sm:grid-cols-2">
           @csrf
+          <label class="sm:col-span-2">
+            <span class="mb-1 block text-sm font-medium">Nominal withdraw (Rp)</span>
+            <input class="input" type="number" name="amount" value="{{ old('amount') }}" min="1" max="{{ (int) floor($withdrawalQuote['amount']) }}" step="1" inputmode="numeric" placeholder="Masukkan nominal withdraw" required>
+            @error('amount')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+          </label>
           <input class="input sm:col-span-2" name="beneficiary_name" value="{{ auth()->user()->organization_name ?: auth()->user()->name }}" maxlength="255" placeholder="Nama pemilik rekening" required>
           <input class="input" name="beneficiary_account" inputmode="numeric" pattern="[0-9]{4,32}" maxlength="32" placeholder="Nomor rekening / e-wallet" required>
           <input class="input" name="beneficiary_bank" pattern="[A-Za-z0-9_]{2,30}" maxlength="30" placeholder="Kode bank, mis. bca" required>
@@ -48,7 +53,7 @@
         </form>
       </details>
     @else
-      <p class="text-sm text-gray-500">Belum ada pembayaran Midtrans yang siap ditarik.</p>
+      <p class="text-sm text-gray-500">Belum ada saldo tersedia untuk withdraw.</p>
     @endif
   </div>
 
@@ -71,7 +76,8 @@
             <td class="td">
               @if ($withdrawal)
                 <span class="{{ $withdrawal->status === \App\Models\Withdrawal::REJECTED ? 'text-red-700' : '' }}">{{ $withdrawal->label() }}</span>
-                @if ($withdrawal->admin_note)<span class="block text-xs text-gray-500">{{ $withdrawal->admin_note }}</span>@endif
+              @else
+                <span class="text-gray-500">Belum diajukan</span>
               @endif
             </td>
           </tr>

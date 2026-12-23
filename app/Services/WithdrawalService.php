@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use App\Models\Withdrawal;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -45,10 +46,11 @@ class WithdrawalService
 
             $eligible = round($payments->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order)), 2);
             $available = round(EoReport::summary($eo->id)['net'] - EoReport::paidOut($eo->id), 2);
-            $amount = min($eligible, max(0, $available));
-            if ($amount <= 0) {
+            $maxAmount = min($eligible, max(0, $available));
+            $amount = round((float) $beneficiary['amount'], 2);
+            if ($amount <= 0 || $amount > $maxAmount) {
                 throw ValidationException::withMessages([
-                    'withdrawal' => 'Saldo tersedia tidak mencukupi untuk withdraw ini.',
+                    'amount' => 'Nominal withdraw harus lebih dari nol dan tidak boleh melebihi saldo tersedia sebesar '.Money::rp($maxAmount).'.',
                 ]);
             }
 
@@ -79,8 +81,7 @@ class WithdrawalService
             ->where('provider', 'midtrans')
             ->where('status', Payment::PAID)
             ->where('needs_review', false)
-            ->whereHas('order', fn ($query) => $query->ownedBy($eoId)->whereIn('status', Order::REVENUE_STATUSES))
-            ->whereDoesntHave('withdrawals', fn ($query) => $query->whereIn('withdrawals.status', Withdrawal::BALANCE_STATUSES));
+            ->whereHas('order', fn ($query) => $query->ownedBy($eoId)->whereIn('status', Order::REVENUE_STATUSES));
     }
 
     private function netOrderAmount(Order $order): float
