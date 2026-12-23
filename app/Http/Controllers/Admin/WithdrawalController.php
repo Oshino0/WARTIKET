@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Models\Withdrawal;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class WithdrawalController extends Controller
+{
+    public function index()
+    {
+        $withdrawals = Withdrawal::with(['eo', 'payment.order'])
+            ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")
+            ->latest('id')
+            ->paginate(25);
+
+        return view('admin.withdrawals.index', compact('withdrawals'));
+    }
+
+    public function approve(Request $request, Withdrawal $withdrawal)
+    {
+        $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:1000']]);
+
+        $this->transition($request, $withdrawal, Withdrawal::PENDING, Withdrawal::APPROVED, 'eo.withdrawal_approved', [
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+            'admin_note' => $data['admin_note'] ?? null,
+        ]);
+
+        return back()->with('status', 'Withdraw disetujui. Lakukan transfer manual sebelum menandainya selesai.');
+    }
+
+    public function reject(Request $request, Withdrawal $withdrawal)
+    {
+        $data = $request->validate(['admin_note' => ['required', 'string', 'max:1000']]);
+
+        $this->transition($request, $withdrawal, Withdrawal::PENDING, Withdrawal::REJECTED, 'eo.withdrawal_rejected', [
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+            'admin_note' => $data['admin_note'],
+        ]);
+
+        return back()->with('status', 'Permintaan withdraw ditolak dan saldo tersedia kembali untuk EO.');
+    }
+
+    public function complete(Request $request, Withdrawal $withdrawal)
+    {
+        $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:1000']]);
+
+        $this->transition($request, $withdrawal, Withdrawal::APPROVED, Withdrawal::COMPLETED, 'eo.withdrawal_completed', [
+            'paid_at' => now(),
+            'admin_note' => $data['admin_note'] ?? $withdrawal->admin_note,
+        ]);
+
+        return back()->with('status', 'Withdraw ditandai selesai.');
+    }
+
+    private function transition(Request $request, Withdrawal $withdrawal, string $from, string $to, string $action, array $changes): void
+    {
+        DB::transaction(function () use ($withdrawal, $from, $to, $action, $changes) {
+            User::query()->whereKey($withdrawal->eo_id)->lockForUpdate()->firstOrFail();
+            $locked = Withdrawal::query()->whereKey($withdrawal->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== $from) {
+                throw ValidationException::withMessages([
+                    'withdrawal' => 'Status withdraw sudah berubah. Muat ulang halaman lalu periksa kembali.',
+                ]);
+            }
+
+            $locked->update($changes + ['status' => $to]);
+            AuditLog::record($action, $locked, [
+                'eo_id' => $locked->eo_id,
+                'payment_id' => $locked->payment_id,
+                'amount' => $locked->amount,
+                'status' => $to,
+            ]);
+        });
+    }
+}

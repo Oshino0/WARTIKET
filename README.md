@@ -53,6 +53,14 @@ Guest checkout creates a pending order and reserves the selected tickets until t
 
 Use separate production credentials and set `MIDTRANS_IS_PRODUCTION=true` only after sandbox testing. Do not commit `.env` or real credentials.
 
+## EO Withdraw Manual
+
+The EO dashboard (`/eo/payments`) lets an active EO manager submit a withdraw request for a paid Midtrans transaction belonging to that EO. Payment eligibility comes from the verified payment status already stored by the Midtrans notification/Status API flow; the browser cannot supply an EO ID or payout amount. Existing manual payouts are included when checking the EO's available balance.
+
+Run `php artisan migrate` to create the withdrawal request table. The request amount is the order's ticket subtotal minus its snapshotted platform commission; the buyer's admin/service fee is not paid out to the EO. Requests reserve that amount while pending or approved. An admin can approve or reject a request; after approving, the admin transfers the money manually and then marks the request as completed. Rejection releases the reserved amount.
+
+The admin reviews requests at `/admin/withdrawals`. Beneficiary name and account number are encrypted in the application database. No Midtrans Iris key is needed for this manual flow.
+
 ## Contributing
 
 Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).

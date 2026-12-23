@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EoPayout;
 use App\Models\Order;
+use App\Models\Withdrawal;
 use Illuminate\Http\Request;
 
 /** Revenue figures for one EO. Commission uses each order's own snapshotted rate. */
@@ -19,7 +20,7 @@ class EoReport
             ->when($from, fn ($q) => $q->whereDate('created_at', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('created_at', '<=', $to))
             ->when($source, fn ($q) => $q->where('source', $source))
-            ->selectRaw('COUNT(*) as n, COALESCE(SUM(subtotal), 0) as gross, COALESCE(SUM(subtotal * commission_rate / 100), 0) as commission')
+            ->selectRaw('COUNT(*) as n, COALESCE(SUM(subtotal), 0) as gross, COALESCE(SUM(ROUND(subtotal * commission_rate / 100, 2)), 0) as commission')
             ->first();
 
         $gross = round((float) $row->gross, 2);
@@ -30,7 +31,11 @@ class EoReport
 
     public static function paidOut(int $eoId): float
     {
-        return (float) EoPayout::where('eo_id', $eoId)->sum('amount');
+        return round(
+            (float) EoPayout::where('eo_id', $eoId)->sum('amount')
+            + (float) Withdrawal::where('eo_id', $eoId)->whereIn('status', Withdrawal::BALANCE_STATUSES)->sum('amount'),
+            2
+        );
     }
 
     /** Filter shared by the orders list and its CSV export. */
