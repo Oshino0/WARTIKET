@@ -2,9 +2,12 @@
 @section('title', 'Tiket konser, olahraga, bioskop, dan lainnya')
 @section('content')
   {{-- Hero: wider, less "floating card", more modern --}}
-  <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-violet-50/80 to-brand-surface/90 ring-1 ring-violet-100/80">
+  <section class="glass-hero relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-violet-50/80 to-brand-surface/90 ring-1 ring-violet-100/80">
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(109,40,217,0.12),_transparent_55%)]" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-violet-300/20 blur-3xl" aria-hidden="true"></div>
+
+    {{-- Moving stage lights: the colour the glass refracts. Decorative only. --}}
+    <div class="hero-lights" aria-hidden="true"><i></i><i></i><i></i></div>
 
     <div class="relative grid items-center gap-10 px-6 py-12 sm:px-8 sm:py-14 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:py-16">
       <div class="min-w-0">
