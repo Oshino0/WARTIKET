@@ -9,15 +9,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('withdrawal_payments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('withdrawal_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('payment_id')->constrained()->restrictOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('withdrawal_payments')) {
+            Schema::create('withdrawal_payments', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('withdrawal_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('payment_id')->constrained()->restrictOnDelete();
+                $table->timestamps();
 
-            $table->unique(['withdrawal_id', 'payment_id']);
-            $table->index(['payment_id', 'withdrawal_id']);
-        });
+                $table->unique(['withdrawal_id', 'payment_id']);
+                $table->index(['payment_id', 'withdrawal_id']);
+            });
+        }
 
         if (Schema::hasColumn('withdrawals', 'payment_id')) {
             DB::table('withdrawals')
@@ -31,13 +33,24 @@ return new class extends Migration
                         'updated_at' => now(),
                     ])->all();
 
-                    DB::table('withdrawal_payments')->insert($links);
+                    DB::table('withdrawal_payments')->insertOrIgnore($links);
                 });
 
-            Schema::table('withdrawals', function (Blueprint $table) {
-                $table->dropIndex(['payment_id', 'status']);
-                $table->dropConstrainedForeignId('payment_id');
-            });
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                Schema::table('withdrawals', fn (Blueprint $table) => $table->foreignId('payment_id')->nullable()->change());
+            } else {
+                $foreignKey = collect(Schema::getForeignKeys('withdrawals'))
+                    ->first(fn (array $key) => in_array('payment_id', $key['columns'], true));
+                if ($foreignKey) {
+                    Schema::table('withdrawals', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                }
+
+                if (Schema::hasIndex('withdrawals', ['payment_id', 'status'])) {
+                    Schema::table('withdrawals', fn (Blueprint $table) => $table->dropIndex(['payment_id', 'status']));
+                }
+
+                Schema::table('withdrawals', fn (Blueprint $table) => $table->dropColumn('payment_id'));
+            }
         }
     }
 
