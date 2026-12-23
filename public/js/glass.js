@@ -36,19 +36,3 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!el.parentElement.closest('.rounded-2xl, .rounded-3xl')) io.observe(el);
   });
 });
-
-// Hero tickets lean toward the pointer. Mouse only, and off for reduced motion.
-document.addEventListener('DOMContentLoaded', () => {
-  const hero = document.querySelector('.glass-hero');
-  const stack = hero?.querySelector('.ticket-stack');
-  if (!stack || !matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
-  hero.addEventListener('pointermove', (e) => {
-    const r = hero.getBoundingClientRect();
-    stack.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 18}deg`);
-    stack.style.setProperty('--rx', `${(0.5 - (e.clientY - r.top) / r.height) * 14}deg`);
-  });
-  hero.addEventListener('pointerleave', () => {
-    stack.style.removeProperty('--rx');
-    stack.style.removeProperty('--ry');
-  });
-});

@@ -3,8 +3,6 @@
 @section('content')
   {{-- Hero: wider, less "floating card", more modern --}}
   <section class="glass-hero relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-violet-50/80 to-brand-surface/90 ring-1 ring-violet-100/80">
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(109,40,217,0.12),_transparent_55%)]" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-violet-300/20 blur-3xl" aria-hidden="true"></div>
 
     {{-- Moving stage lights: the colour the glass refracts. Decorative only. --}}
     <div class="hero-lights" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -35,44 +33,22 @@
         </div>
       </div>
 
-      {{-- Ticket stack --}}
-      <div class="ticket-stack relative mx-auto h-[260px] w-full max-w-[340px] lg:mx-0 lg:justify-self-end" aria-hidden="true">
-        <div class="absolute left-8 top-4 w-[78%] rotate-[-7deg] rounded-2xl bg-white/70 p-4 shadow-soft ring-1 ring-violet-100">
-          <div class="h-16 rounded-xl bg-gradient-to-r from-violet-100 to-brand/15"></div>
-          <div class="mt-3 h-2 w-2/3 rounded-full bg-violet-100"></div>
-          <div class="mt-2 h-2 w-1/3 rounded-full bg-violet-50"></div>
-        </div>
-        <div class="absolute left-4 top-10 w-[82%] rotate-[5deg] rounded-2xl bg-white p-4 shadow-card ring-1 ring-violet-100">
-          <div class="h-16 rounded-xl bg-gradient-to-r from-brand/20 to-violet-100"></div>
-          <div class="mt-3 h-2 w-3/4 rounded-full bg-violet-100"></div>
-          <div class="mt-2 h-2 w-2/5 rounded-full bg-violet-50"></div>
-          <div class="mt-3 flex justify-end">
-            <div class="h-8 w-8 rounded-lg bg-brand/10"></div>
-          </div>
-        </div>
-        <div class="absolute left-0 top-2 w-[88%] -rotate-[2deg] rounded-2xl bg-white p-5 shadow-card-hover ring-1 ring-violet-200/70">
-          <div class="flex items-start justify-between">
-            <div>
-              <div class="text-[10px] font-bold uppercase tracking-wider text-brand">E-Ticket</div>
-              <div class="mt-2 h-2.5 w-32 rounded-full bg-slate-200/80"></div>
-              <div class="mt-1.5 h-2 w-20 rounded-full bg-violet-100"></div>
-            </div>
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-xs font-extrabold text-white">JT</div>
-          </div>
-          <div class="mt-4 h-14 rounded-xl bg-gradient-to-br from-brand/10 via-violet-50 to-white ring-1 ring-violet-100"></div>
-          <div class="mt-4 flex items-center justify-between border-t border-dashed border-violet-200 pt-3">
-            <div class="space-y-1.5">
-              <div class="h-1.5 w-12 rounded-full bg-violet-100"></div>
-              <div class="h-2 w-16 rounded-full bg-brand/20"></div>
-            </div>
-            <div class="grid grid-cols-3 gap-0.5 opacity-70">
-              @for ($i = 0; $i < 9; $i++)
-                <span class="h-1.5 w-1.5 rounded-[1px] bg-brand-ink"></span>
-              @endfor
-            </div>
-          </div>
-        </div>
-      </div>
+      {{-- Spotlight: a real event instead of placeholder artwork --}}
+      @php $spot = $featured->first() ?? $latest->first(); @endphp
+      @if ($spot)
+        <a href="{{ route('products.show', $spot) }}" class="spot-card">
+          <span class="spot-media">
+            @if ($spot->image_url)
+              <img src="{{ $spot->image_url }}" alt="" width="640" height="400">
+            @endif
+          </span>
+          <span class="spot-info">
+            <strong>{{ $spot->name }}</strong>
+            <span>{{ collect([$spot->start_at?->translatedFormat('d M Y'), $spot->location])->filter()->join(', ') }}</span>
+            <span class="spot-cta">Lihat tiket</span>
+          </span>
+        </a>
+      @endif
     </div>
   </section>
 

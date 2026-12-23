@@ -66,18 +66,6 @@ body a.group.rounded-2xl::after{content:"";position:absolute;inset:0;border-radi
   opacity:0;transition:opacity .3s}
 body a.group.rounded-2xl:hover::after{opacity:1}
 
-/* Signature: the hero ticket stack floats, fans out on hover, and catches foil light */
-.ticket-stack{animation:float 7s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-10px)}}
-.ticket-stack>div{transition:translate .5s var(--ease)}
-.ticket-stack:hover>div:nth-child(1){translate:-18px -8px}
-.ticket-stack:hover>div:nth-child(2){translate:18px 14px}
-body .ticket-stack>div:last-child{overflow:hidden;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--edge)}
-.ticket-stack>div:last-child::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(110deg,transparent 35%,rgba(56,189,248,.22) 45%,rgba(255,255,255,.75) 50%,rgba(217,70,239,.2) 55%,transparent 65%);
-  transform:translateX(-110%);animation:foil 7s ease-in-out infinite}
-@keyframes foil{0%,60%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
-
 /* Flash messages slide in once, so feedback gets noticed */
 body [role=status].mb-6,body [role=alert].mb-6{animation:slide .45s var(--ease) both}
 @keyframes slide{from{opacity:0;transform:translateY(-10px)}}
@@ -92,7 +80,7 @@ body :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 @media (prefers-reduced-transparency:reduce){:root{--glass:#fff}
   body *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 @media (prefers-reduced-motion:reduce){
-  body::before,.ticket-stack,.ticket-stack>div:last-child::after{animation:none!important}
+  body::before{animation:none!important}
   body .btn:hover,body aside nav a:hover{transform:none}}
 /* Receipts print on plain white */
 @media print{html{background:#fff}body::before{display:none}
@@ -106,12 +94,13 @@ body section.glass-hero{background:#1E0B4B;border-color:rgba(255,255,255,.22);is
   box-shadow:0 30px 60px -24px rgba(46,16,101,.6)}
 body section.glass-hero.bg-gradient-to-br{background-image:linear-gradient(135deg,#1E0B4B,#3B1585 60%,#1E0B4B)}
 .hero-lights{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.hero-lights i{position:absolute;width:340px;height:340px;border-radius:50%;filter:blur(36px);opacity:.85;
-  animation:orbit 11s ease-in-out infinite alternate}
-.hero-lights i:nth-child(1){background:#D946EF;right:28%;top:-120px}
-.hero-lights i:nth-child(2){background:#22D3EE;right:-80px;bottom:-130px;animation-duration:14s;animation-delay:-5s}
-.hero-lights i:nth-child(3){background:#8B5CF6;left:-100px;bottom:-160px;animation-duration:17s;animation-delay:-9s}
-@keyframes orbit{to{transform:translate(-130px,80px) scale(1.3)}}
+/* Soft gradients, not filter:blur(). Large blurred layers flicker on some GPUs. */
+.hero-lights i{position:absolute;width:520px;height:520px;border-radius:50%;
+  animation:orbit 14s ease-in-out infinite alternate}
+.hero-lights i:nth-child(1){background:radial-gradient(closest-side,rgba(217,70,239,.6),transparent);right:22%;top:-240px}
+.hero-lights i:nth-child(2){background:radial-gradient(closest-side,rgba(34,211,238,.55),transparent);right:-160px;bottom:-260px;animation-duration:18s;animation-delay:-5s}
+.hero-lights i:nth-child(3){background:radial-gradient(closest-side,rgba(139,92,246,.65),transparent);left:-200px;bottom:-300px;animation-duration:22s;animation-delay:-9s}
+@keyframes orbit{to{transform:translate3d(-90px,50px,0)}}
 
 /* White type on the dark stage */
 body .glass-hero h1{color:#fff}
@@ -120,7 +109,7 @@ body .glass-hero p{color:#E9E3FF}
 /* Badge and category chips become clear glass */
 body .glass-hero span.rounded-full.bg-white\/80,body .glass-hero a.rounded-full{
   background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 body .glass-hero a.rounded-full span{color:#A5F3FC}
 body .glass-hero span.rounded-full>span{background:#22D3EE;animation:ping 2s ease-out infinite}
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(34,211,238,.8)}80%,100%{box-shadow:0 0 0 8px transparent}}
@@ -132,29 +121,29 @@ body .glass-hero a.rounded-full:hover{background:rgba(255,255,255,.28);transform
 .glass-hero a:nth-child(n+6){animation-delay:.3s!important}
 @keyframes rise{from{opacity:0;translate:0 14px}}
 
-/* Ticket stack: tilts toward the pointer (--rx/--ry from glass.js) while floating */
-.glass-hero .ticket-stack{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
-  transition:transform .25s ease-out;animation:bob 6s ease-in-out infinite}
-@keyframes bob{50%{translate:0 -14px}}
-body .glass-hero .ticket-stack>div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.4);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 24px 40px -18px rgba(0,0,0,.55);
-  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
-  animation:deal .8s var(--ease) backwards}
-.glass-hero .ticket-stack>div:nth-child(2){animation-delay:.12s}
-.glass-hero .ticket-stack>div:nth-child(3){animation-delay:.24s}
-@keyframes deal{from{opacity:0;translate:70px 40px;scale:.85}}
-/* Placeholder lines and labels inside the tickets turn luminous */
-body .glass-hero .ticket-stack>div div[class*="rounded"]:not(.bg-brand){background-color:rgba(255,255,255,.22);border-color:rgba(255,255,255,.3)}
-body .glass-hero .ticket-stack [class*="text-"]{color:#fff}
-/* Brighter foil sweep */
-.glass-hero .ticket-stack>div:last-child::after{animation-duration:4.5s;
-  background:linear-gradient(110deg,transparent 35%,rgba(34,211,238,.4) 45%,rgba(255,255,255,.55) 50%,rgba(217,70,239,.4) 55%,transparent 65%)}
+/* No live blur anywhere in the hero: it repaints over moving light and flickers */
+body section.glass-hero{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Spotlight event card */
+.spot-card{display:block;width:100%;max-width:400px;justify-self:center;overflow:hidden;border-radius:20px;
+  background:#22104F;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 40px -20px rgba(0,0,0,.7);
+  transition:border-color .2s}
+.spot-card:hover{border-color:#67E8F9}
+.spot-media{display:block;aspect-ratio:16/10;background:linear-gradient(135deg,#6D28D9,#22104F)}
+.spot-media img{width:100%;height:100%;object-fit:cover}
+.spot-info{display:grid;gap:4px;padding:16px 20px 20px;font-size:.875rem;color:#DDD6FE}
+.spot-info strong{font-size:1.125rem;color:#fff}
+.spot-cta{margin-top:8px;font-weight:700;color:#67E8F9}
+@media (min-width:1024px){.spot-card{justify-self:end}}
+
+/* Logo: the mark is dark purple, so it needs a solid white tile on the night theme */
+.logo-tile{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:12px;background:#fff;box-shadow:0 0 0 3px rgba(167,139,250,.35)}
+.logo-tile img{width:38px;height:38px;object-fit:contain}
 
 @media (prefers-reduced-motion:reduce){
-  .hero-lights i,body .glass-hero *,.glass-hero .ticket-stack{animation:none!important}
-  .glass-hero .ticket-stack{transform:none}
+  .hero-lights i,body .glass-hero *{animation:none!important}
   body .glass-hero a.rounded-full:hover{transform:none}}
-@media (prefers-reduced-transparency:reduce){body .glass-hero .ticket-stack>div{background:#4C2A9E}}
 
 /* ===== Night theme for visitor and customer pages (body.night, layouts/app) =====
    Same stage as the hero. Admin and EO stay light for long working sessions. */

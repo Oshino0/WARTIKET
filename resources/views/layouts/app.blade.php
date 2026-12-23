@@ -10,8 +10,8 @@
       <!-- Left: Brand & Navigation -->
       <div class="flex items-center gap-5 justify-self-start">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight text-brand">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-surface ring-1 ring-violet-100">
-            <img src="{{ asset('images/logo.png') }}" alt="JualTiket" class="h-6 w-6 object-contain" width="24" height="24">
+          <span class="logo-tile">
+            <img src="{{ asset('images/logo.png') }}" alt="" width="38" height="38">
           </span>
           <span>JualTiket</span>
         </a>
@@ -71,8 +71,8 @@
       <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div class="sm:col-span-2 lg:col-span-1">
           <a href="{{ route('home') }}" class="flex items-center gap-2.5 text-lg font-extrabold text-brand">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-surface ring-1 ring-violet-100">
-              <img src="{{ asset('images/logo.png') }}" alt="" class="h-5 w-5 object-contain" width="20" height="20">
+            <span class="logo-tile">
+              <img src="{{ asset('images/logo.png') }}" alt="" width="38" height="38">
             </span>
             JualTiket
           </a>
