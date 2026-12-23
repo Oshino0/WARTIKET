@@ -155,3 +155,66 @@ body .glass-hero .ticket-stack [class*="text-"]{color:#fff}
   .glass-hero .ticket-stack{transform:none}
   body .glass-hero a.rounded-full:hover{transform:none}}
 @media (prefers-reduced-transparency:reduce){body .glass-hero .ticket-stack>div{background:#4C2A9E}}
+
+/* ===== Night theme for visitor and customer pages (body.night, layouts/app) =====
+   Same stage as the hero. Admin and EO stay light for long working sessions. */
+html:has(body.night){background:#140833;color-scheme:dark}
+html body.night{color:#F5F3FF;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.18);
+  --shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -18px rgba(0,0,0,.65)}
+body.night::before{background:
+  radial-gradient(36% 32% at 12% 16%,rgba(139,92,246,.6),transparent 70%),
+  radial-gradient(30% 28% at 90% 14%,rgba(217,70,239,.42),transparent 70%),
+  radial-gradient(38% 34% at 80% 86%,rgba(34,211,238,.3),transparent 70%),
+  radial-gradient(34% 32% at 8% 90%,rgba(109,40,217,.55),transparent 70%)}
+
+/* Header and footer */
+body.night header.sticky,body.night footer{background:rgba(20,8,51,.55);border-color:var(--edge)}
+
+/* Type: remap the light palette to three readable tints */
+body.night :is(.text-brand-ink,.section-title,.text-white){color:#fff}
+body.night :is(.text-gray-600,.text-gray-700){color:#DDD6FE}
+body.night :is(.text-gray-500,.text-gray-400,.th){color:#B7ABE3}
+body.night :is(.text-brand,.text-violet-800,[class*="text-brand/"]){color:#C4B5FD}
+body.night .text-violet-400{color:#67E8F9}
+body.night a:is(.hover\:text-brand):hover,body.night .group:hover .group-hover\:text-brand{color:#67E8F9}
+
+/* Surfaces and lines */
+body.night :is(.bg-white,[class*="bg-white/"],.bg-gray-50,.bg-gray-100){background-color:var(--glass)}
+body.night :is(.bg-brand-surface,.bg-violet-50,.bg-violet-100,[class*="bg-slate-"]){background-color:rgba(255,255,255,.13)}
+body.night :is(.hover\:bg-brand-surface,.hover\:bg-white):hover{background-color:rgba(255,255,255,.18)}
+body.night [class*="from-"]:not(.glass-hero){--tw-gradient-from:rgba(139,92,246,.28);--tw-gradient-to:rgba(34,211,238,.14);
+  --tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+body.night :is([class*="border-violet-"],[class*="border-gray-"]){border-color:var(--edge)}
+body.night [class*="ring-violet-"]{--tw-ring-color:var(--edge)}
+body.night [class*="divide-violet-"]>*{border-color:var(--edge)}
+body.night table thead{background:rgba(255,255,255,.1)}
+body.night table tbody tr:hover{background:rgba(255,255,255,.07)}
+body.night .perf{border-color:rgba(255,255,255,.28)}
+body.night .perf::before,body.night .perf::after{background:#1B0C44;border-color:var(--edge)}
+body.night a.group.rounded-2xl::after{background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(103,232,249,.2),transparent 65%)}
+body.night a.group.rounded-2xl:hover{border-color:#67E8F9}
+
+/* Controls */
+body.night :is(.input,header form[role=search],select,textarea){background-color:rgba(255,255,255,.1);border-color:var(--edge);color:#fff}
+body.night input::placeholder,body.night textarea::placeholder{color:#B7ABE3}
+body.night option{background:#1E0B4B;color:#fff}
+body.night .btn-primary{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff}
+body.night .btn-ghost{color:#fff}
+body.night :focus-visible{outline-color:#67E8F9}
+
+/* Status colours: tinted glass, light text */
+body.night :is(.bg-amber-50){background-color:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45)}
+body.night :is(.text-amber-800,.text-amber-900){color:#FDE68A}
+body.night .bg-emerald-50{background-color:rgba(52,211,153,.16);border-color:rgba(52,211,153,.45)}
+body.night :is(.text-emerald-800,.text-emerald-900){color:#A7F3D0}
+body.night .bg-red-50{background-color:rgba(248,113,113,.18);border-color:rgba(248,113,113,.45)}
+body.night :is(.text-red-600,.text-red-700,.text-red-800,.btn-danger){color:#FECACA}
+body.night .bg-sky-50{background-color:rgba(56,189,248,.16);border-color:rgba(56,189,248,.45)}
+body.night .text-sky-800{color:#BAE6FD}
+
+/* The hero now sits on the same night, so it becomes a clear pane */
+body.night section.glass-hero.bg-gradient-to-br{background:rgba(255,255,255,.06)}
+
+@media (max-width:640px){body.night main .rounded-2xl.bg-white{background-color:rgba(255,255,255,.1)}}
+@media (prefers-reduced-transparency:reduce){html body.night{--glass:#271456}}
+@media print{body.night,body.night *{color:#000!important}}

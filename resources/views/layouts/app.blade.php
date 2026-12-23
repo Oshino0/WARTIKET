@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>@include('layouts.head')</head>
-<body class="flex min-h-screen flex-col font-sans text-brand-ink antialiased">
+<body class="night flex min-h-screen flex-col font-sans text-brand-ink antialiased">
   <a href="#main" class="sr-only rounded bg-white px-3 py-2 focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">Lewati ke konten</a>
 
   <header class="sticky top-0 z-40 border-b border-violet-100/60 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/75">
