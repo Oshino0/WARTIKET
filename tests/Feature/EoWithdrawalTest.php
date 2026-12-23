@@ -23,12 +23,12 @@ class EoWithdrawalTest extends TestCase
         Http::fake();
     }
 
-    public function test_eo_can_submit_a_verified_midtrans_payment_withdrawal_for_admin_approval(): void
+    public function test_eo_can_submit_one_withdrawal_for_the_combined_available_balance(): void
     {
         $eo = $this->eo();
         $payment = $this->payment($eo);
 
-        $this->actingAs($eo)->post(route('eo.payments.withdraw', $payment), [
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), [
             'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
@@ -38,24 +38,46 @@ class EoWithdrawalTest extends TestCase
         $this->assertSame(Withdrawal::PENDING, $withdrawal->status);
         $this->assertSame('90000.00', $withdrawal->amount);
         $this->assertSame('1234567890', $withdrawal->beneficiary_account);
+        $this->assertSame([$payment->id], $withdrawal->payments()->pluck('payments.id')->all());
         $this->assertSame(90000.0, EoReport::paidOut($eo->id));
         Http::assertNothingSent();
     }
 
-    public function test_eo_cannot_withdraw_another_eos_payment(): void
+    public function test_one_request_can_cover_multiple_eligible_payments(): void
     {
-        Http::fake();
-        $owner = $this->eo('owner@example.test');
-        $other = $this->eo('other@example.test');
-        $payment = $this->payment($owner);
+        $eo = $this->eo();
+        $first = $this->payment($eo);
+        $second = $this->payment($eo, [], 'ORDER-2');
 
-        $this->actingAs($other)->post(route('eo.payments.withdraw', $payment), [
-            'beneficiary_name' => 'EO Lain',
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), [
+            'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
-        ])->assertNotFound();
+        ])->assertRedirect()->assertSessionHas('status');
 
-        $this->assertDatabaseCount('withdrawals', 0);
+        $withdrawal = Withdrawal::sole();
+        $this->assertSame('180000.00', $withdrawal->amount);
+        $this->assertEqualsCanonicalizing(
+            [$first->id, $second->id],
+            $withdrawal->payments()->pluck('payments.id')->all()
+        );
+    }
+
+    public function test_eo_withdrawal_only_includes_the_authenticated_eos_eligible_payments(): void
+    {
+        $owner = $this->eo('owner@example.test');
+        $other = $this->eo('other@example.test');
+        $ownPayment = $this->payment($owner);
+        $foreignPayment = $this->payment($other, [], 'FOREIGN-ORDER');
+
+        $this->actingAs($owner)->post(route('eo.withdrawals.store'), [
+            'beneficiary_name' => 'EO Contoh',
+            'beneficiary_account' => '1234567890',
+            'beneficiary_bank' => 'bca',
+        ])->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame([$ownPayment->id], Withdrawal::sole()->payments()->pluck('payments.id')->all());
+        $this->assertNotContains($foreignPayment->id, Withdrawal::sole()->payments()->pluck('payments.id')->all());
         Http::assertNothingSent();
     }
 
@@ -65,7 +87,7 @@ class EoWithdrawalTest extends TestCase
         $eo = $this->eo();
         $payment = $this->payment($eo, ['status' => Payment::PENDING]);
 
-        $this->actingAs($eo)->post(route('eo.payments.withdraw', $payment), [
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), [
             'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
@@ -85,11 +107,11 @@ class EoWithdrawalTest extends TestCase
             'beneficiary_bank' => 'bca',
         ];
 
-        $this->actingAs($eo)->post(route('eo.payments.withdraw', $payment), $data)
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), $data)
             ->assertSessionHas('status');
         $this->assertSame(Withdrawal::PENDING, Withdrawal::sole()->status);
 
-        $this->actingAs($eo)->post(route('eo.payments.withdraw', $payment), $data)
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), $data)
             ->assertSessionHasErrors('withdrawal');
         $this->assertSame(1, Withdrawal::count());
         Http::assertNothingSent();
@@ -102,7 +124,6 @@ class EoWithdrawalTest extends TestCase
         $rejected = Withdrawal::create([
             'eo_id' => $eo->id,
             'user_id' => $eo->id,
-            'payment_id' => $payment->id,
             'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
@@ -110,8 +131,9 @@ class EoWithdrawalTest extends TestCase
             'status' => Withdrawal::REJECTED,
             'admin_note' => 'Data rekening tidak valid',
         ]);
+        $rejected->payments()->attach($payment->id);
 
-        $this->actingAs($eo)->post(route('eo.payments.withdraw', $payment), [
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), [
             'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
@@ -129,7 +151,7 @@ class EoWithdrawalTest extends TestCase
         $payment = $this->payment($eo);
         EoPayout::create(['eo_id' => $eo->id, 'amount' => 95000, 'paid_at' => now()->toDateString()]);
 
-        $this->actingAs($eo)->post(route('eo.payments.withdraw', $payment), [
+        $this->actingAs($eo)->post(route('eo.withdrawals.store'), [
             'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
@@ -149,6 +171,8 @@ class EoWithdrawalTest extends TestCase
         $this->actingAs($owner)->get(route('eo.payments.index'))
             ->assertOk()
             ->assertSee($ownPayment->reference_id)
+            ->assertSee('Withdraw semua saldo tersedia')
+            ->assertSee(route('eo.withdrawals.store'))
             ->assertDontSee($foreignPayment->reference_id);
     }
 
@@ -168,7 +192,7 @@ class EoWithdrawalTest extends TestCase
     private function payment(User $eo, array $overrides = [], string $orderNumber = 'ORDER-1'): Payment
     {
         $order = Order::create([
-            'order_number' => $orderNumber . '-' . $eo->id,
+            'order_number' => $orderNumber.'-'.$eo->id,
             'user_id' => null,
             'eo_id' => $eo->id,
             'source' => 'online',
@@ -183,8 +207,8 @@ class EoWithdrawalTest extends TestCase
 
         return Payment::create(array_merge([
             'order_id' => $order->id,
-            'reference_id' => $order->order_number . '-1',
-            'midtrans_order_id' => $order->order_number . '-1',
+            'reference_id' => $order->order_number.'-1',
+            'midtrans_order_id' => $order->order_number.'-1',
             'provider' => 'midtrans',
             'amount' => 102500,
             'status' => Payment::PAID,

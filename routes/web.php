@@ -177,9 +177,9 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
         Route::get('orders', [Eo\OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [Eo\OrderController::class, 'show'])->name('orders.show');
         Route::get('payments', [Eo\PaymentController::class, 'index'])->name('payments.index');
-        Route::post('payments/{payment}/withdraw', [Eo\WithdrawalController::class, 'store'])
+        Route::post('withdrawals', [Eo\WithdrawalController::class, 'store'])
             ->middleware('throttle:5,1')
-            ->name('payments.withdraw');
+            ->name('withdrawals.store');
 
         Route::post('products/{product}/ticket-types', [Eo\TicketTypeController::class, 'store'])->name('ticket-types.store');
         Route::get('ticket-types/{ticketType}/edit', [Eo\TicketTypeController::class, 'edit'])->name('ticket-types.edit');

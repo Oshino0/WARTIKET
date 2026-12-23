@@ -8,13 +8,14 @@ use App\Models\EoPayout;
 use App\Models\Payment;
 use App\Models\Withdrawal;
 use App\Services\EoReport;
+use App\Services\WithdrawalService;
 use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
     use OwnsRecords;
 
-    public function index(Request $request)
+    public function index(Request $request, WithdrawalService $withdrawals)
     {
         $eoId = $this->eoId();
         $from = $request->query('from');
@@ -23,7 +24,7 @@ class PaymentController extends Controller
 
         $payments = Payment::with([
             'order',
-            'withdrawals' => fn ($q) => $q->where('eo_id', $eoId)->latest('id'),
+            'withdrawals' => fn ($q) => $q->where('eo_id', $eoId)->latest('withdrawals.id'),
         ])
             ->whereHas('order', fn ($o) => $o->ownedBy($eoId)->when($source, fn ($q) => $q->where('source', $source)))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
@@ -45,6 +46,7 @@ class PaymentController extends Controller
             'outstanding' => $outstanding,
             'payouts' => EoPayout::where('eo_id', $eoId)->latest('paid_at')->latest('id')->limit(15)->get(),
             'withdrawals' => Withdrawal::where('eo_id', $eoId)->latest('id')->limit(15)->get(),
+            'withdrawalQuote' => $withdrawals->quote($eoId),
         ]);
     }
 }

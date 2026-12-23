@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Withdrawal extends Model
 {
     public const PENDING = 'pending';
+
+    public const LEGACY_PENDING = 'legacy_pending';
 
     public const APPROVED = 'approved';
 
@@ -15,17 +18,18 @@ class Withdrawal extends Model
 
     public const REJECTED = 'rejected';
 
-    public const BALANCE_STATUSES = [self::PENDING, self::APPROVED, self::COMPLETED];
+    public const BALANCE_STATUSES = [self::PENDING, self::LEGACY_PENDING, self::APPROVED, self::COMPLETED];
 
     public const LABELS = [
         self::PENDING => 'Menunggu persetujuan admin',
+        self::LEGACY_PENDING => 'Perlu verifikasi withdraw lama',
         self::APPROVED => 'Disetujui, menunggu transfer',
         self::COMPLETED => 'Selesai',
         self::REJECTED => 'Ditolak',
     ];
 
     protected $fillable = [
-        'eo_id', 'user_id', 'payment_id', 'reviewed_by', 'reviewed_at', 'paid_at', 'admin_note',
+        'eo_id', 'user_id', 'reviewed_by', 'reviewed_at', 'paid_at', 'admin_note',
         'beneficiary_name', 'beneficiary_account', 'beneficiary_bank',
         'amount', 'status',
     ];
@@ -53,9 +57,9 @@ class Withdrawal extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
-    public function payment(): BelongsTo
+    public function payments(): BelongsToMany
     {
-        return $this->belongsTo(Payment::class);
+        return $this->belongsToMany(Payment::class, 'withdrawal_payments');
     }
 
     public function label(): string

@@ -41,7 +41,15 @@
           <tr>
             <td class="td font-medium"><a href="{{ route('eo.orders.show', $order) }}" class="hover:text-brand">{{ $order->order_number }}</a></td>
             <td class="td">{{ $order->buyer_name ?? $order->user?->name }}<br><span class="text-xs text-gray-500">{{ $order->buyer_email ?? $order->user?->email }}</span></td>
-            <td class="td">{{ $order->items->sum('quantity') }}</td>
+            <td class="td">
+              <div class="space-y-1">
+                @forelse ($order->items as $item)
+                  <div><span class="font-medium">{{ $item->ticket_type_name_snapshot }}</span><span class="text-gray-500"> × {{ $item->quantity }}</span></div>
+                @empty
+                  <span class="text-gray-400">–</span>
+                @endforelse
+              </div>
+            </td>
             <td class="td text-right">{{ \App\Support\Money::rp($order->total) }}</td>
             <td class="td"><span class="rounded-full px-2 py-0.5 text-xs {{ $order->source === 'ots' ? 'bg-amber-50 text-amber-800' : 'bg-brand-surface text-brand' }}">{{ ['ots' => 'OTS', 'upgrade' => 'Upgrade'][$order->source] ?? 'Online' }}</span></td>
             <td class="td text-gray-500">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</td>

@@ -14,7 +14,7 @@ class WithdrawalController extends Controller
 {
     public function index()
     {
-        $withdrawals = Withdrawal::with(['eo', 'payment.order'])
+        $withdrawals = Withdrawal::with(['eo', 'payments.order'])
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")
             ->latest('id')
             ->paginate(25);
@@ -39,7 +39,7 @@ class WithdrawalController extends Controller
     {
         $data = $request->validate(['admin_note' => ['required', 'string', 'max:1000']]);
 
-        $this->transition($request, $withdrawal, Withdrawal::PENDING, Withdrawal::REJECTED, 'eo.withdrawal_rejected', [
+        $this->transition($request, $withdrawal, [Withdrawal::PENDING, Withdrawal::LEGACY_PENDING], Withdrawal::REJECTED, 'eo.withdrawal_rejected', [
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
             'admin_note' => $data['admin_note'],
@@ -52,7 +52,7 @@ class WithdrawalController extends Controller
     {
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:1000']]);
 
-        $this->transition($request, $withdrawal, Withdrawal::APPROVED, Withdrawal::COMPLETED, 'eo.withdrawal_completed', [
+        $this->transition($request, $withdrawal, [Withdrawal::APPROVED, Withdrawal::LEGACY_PENDING], Withdrawal::COMPLETED, 'eo.withdrawal_completed', [
             'paid_at' => now(),
             'admin_note' => $data['admin_note'] ?? $withdrawal->admin_note,
         ]);
@@ -60,13 +60,13 @@ class WithdrawalController extends Controller
         return back()->with('status', 'Withdraw ditandai selesai.');
     }
 
-    private function transition(Request $request, Withdrawal $withdrawal, string $from, string $to, string $action, array $changes): void
+    private function transition(Request $request, Withdrawal $withdrawal, string|array $from, string $to, string $action, array $changes): void
     {
         DB::transaction(function () use ($withdrawal, $from, $to, $action, $changes) {
             User::query()->whereKey($withdrawal->eo_id)->lockForUpdate()->firstOrFail();
             $locked = Withdrawal::query()->whereKey($withdrawal->id)->lockForUpdate()->firstOrFail();
 
-            if ($locked->status !== $from) {
+            if (! in_array($locked->status, (array) $from, true)) {
                 throw ValidationException::withMessages([
                     'withdrawal' => 'Status withdraw sudah berubah. Muat ulang halaman lalu periksa kembali.',
                 ]);
@@ -75,8 +75,8 @@ class WithdrawalController extends Controller
             $locked->update($changes + ['status' => $to]);
             AuditLog::record($action, $locked, [
                 'eo_id' => $locked->eo_id,
-                'payment_id' => $locked->payment_id,
                 'amount' => $locked->amount,
+                'payment_count' => $locked->payments()->count(),
                 'status' => $to,
             ]);
         });

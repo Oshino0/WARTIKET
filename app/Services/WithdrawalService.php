@@ -12,39 +12,41 @@ use Illuminate\Validation\ValidationException;
 
 class WithdrawalService
 {
-    public function request(User $eo, Payment $requestedPayment, array $beneficiary): Withdrawal
+    public function quote(int $eoId): array
     {
-        $withdrawal = DB::transaction(function () use ($eo, $requestedPayment, $beneficiary) {
+        $payments = $this->eligiblePayments($eoId)->with('order')->get();
+        $eligible = round($payments->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order)), 2);
+        $available = max(0, round(EoReport::summary($eoId)['net'] - EoReport::paidOut($eoId), 2));
+
+        return [
+            'amount' => min($eligible, $available),
+            'payments' => $payments->count(),
+        ];
+    }
+
+    public function request(User $eo, array $beneficiary): Withdrawal
+    {
+        return DB::transaction(function () use ($eo, $beneficiary) {
             User::query()->whereKey($eo->id)->lockForUpdate()->firstOrFail();
-            $payment = Payment::query()->whereKey($requestedPayment->id)->lockForUpdate()->firstOrFail();
-            $order = Order::query()->whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
-            abort_unless($eo->isEo() && $order->eo_id === $eo->id, 404);
+            abort_unless($eo->isEo(), 403);
 
-            if (
-                $payment->provider !== 'midtrans'
-                || $payment->status !== Payment::PAID
-                || $payment->needs_review
-                || ! in_array($order->status, Order::REVENUE_STATUSES, true)
-            ) {
+            $payments = $this->eligiblePayments($eo->id)
+                ->with('order')
+                ->orderBy('payments.id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($payments->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'withdrawal' => 'Pembayaran ini belum memenuhi syarat untuk withdraw.',
+                    'withdrawal' => 'Belum ada pembayaran Midtrans yang siap ditarik.',
                 ]);
             }
 
-            $existing = Withdrawal::query()
-                ->where('payment_id', $payment->id)
-                ->whereIn('status', Withdrawal::BALANCE_STATUSES)
-                ->exists();
-            if ($existing) {
-                throw ValidationException::withMessages([
-                    'withdrawal' => 'Pembayaran ini sudah memiliki withdraw yang sedang diproses atau selesai.',
-                ]);
-            }
-
-            $amount = $this->netOrderAmount($order);
+            $eligible = round($payments->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order)), 2);
             $available = round(EoReport::summary($eo->id)['net'] - EoReport::paidOut($eo->id), 2);
-            if ($amount <= 0 || $amount > $available) {
+            $amount = min($eligible, max(0, $available));
+            if ($amount <= 0) {
                 throw ValidationException::withMessages([
                     'withdrawal' => 'Saldo tersedia tidak mencukupi untuk withdraw ini.',
                 ]);
@@ -53,23 +55,32 @@ class WithdrawalService
             $withdrawal = Withdrawal::create([
                 'eo_id' => $eo->id,
                 'user_id' => $eo->id,
-                'payment_id' => $payment->id,
                 'beneficiary_name' => $beneficiary['beneficiary_name'],
                 'beneficiary_account' => $beneficiary['beneficiary_account'],
                 'beneficiary_bank' => strtolower($beneficiary['beneficiary_bank']),
                 'amount' => $amount,
                 'status' => Withdrawal::PENDING,
             ]);
+            $withdrawal->payments()->attach($payments->modelKeys());
+
             AuditLog::record('eo.withdrawal_requested', $withdrawal, [
                 'eo_id' => $withdrawal->eo_id,
-                'payment_id' => $withdrawal->payment_id,
                 'amount' => $withdrawal->amount,
+                'payment_count' => $payments->count(),
             ]);
 
             return $withdrawal;
         });
+    }
 
-        return $withdrawal;
+    private function eligiblePayments(int $eoId)
+    {
+        return Payment::query()
+            ->where('provider', 'midtrans')
+            ->where('status', Payment::PAID)
+            ->where('needs_review', false)
+            ->whereHas('order', fn ($query) => $query->ownedBy($eoId)->whereIn('status', Order::REVENUE_STATUSES))
+            ->whereDoesntHave('withdrawals', fn ($query) => $query->whereIn('withdrawals.status', Withdrawal::BALANCE_STATUSES));
     }
 
     private function netOrderAmount(Order $order): float

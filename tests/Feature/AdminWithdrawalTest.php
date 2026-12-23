@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
@@ -83,7 +82,7 @@ class AdminWithdrawalTest extends TestCase
     {
         $eo ??= $this->user(User::ROLE_EO, 'owner@example.test');
         $order = Order::create([
-            'order_number' => 'ORDER-' . $eo->id,
+            'order_number' => 'ORDER-'.$eo->id,
             'user_id' => null,
             'eo_id' => $eo->id,
             'source' => 'online',
@@ -97,24 +96,26 @@ class AdminWithdrawalTest extends TestCase
         ]);
         $payment = Payment::create([
             'order_id' => $order->id,
-            'reference_id' => $order->order_number . '-1',
-            'midtrans_order_id' => $order->order_number . '-1',
+            'reference_id' => $order->order_number.'-1',
+            'midtrans_order_id' => $order->order_number.'-1',
             'provider' => 'midtrans',
             'amount' => 102500,
             'status' => Payment::PAID,
             'paid_at' => now(),
         ]);
 
-        return Withdrawal::create([
+        $withdrawal = Withdrawal::create([
             'eo_id' => $eo->id,
             'user_id' => $eo->id,
-            'payment_id' => $payment->id,
             'beneficiary_name' => 'EO Contoh',
             'beneficiary_account' => '1234567890',
             'beneficiary_bank' => 'bca',
             'amount' => 90000,
             'status' => Withdrawal::PENDING,
         ]);
+        $withdrawal->payments()->attach($payment->id);
+
+        return $withdrawal;
     }
 
     private function user(string $role, string $email): User

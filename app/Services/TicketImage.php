@@ -97,7 +97,7 @@ class TicketImage
         // The stub is a little darker than the main part.
         imagefilledrectangle($im, $perf, 0, $W - 1, $H - 1, self::color($im, [0, 0, 0], 0.31));
 
-        // ---- main part: brand (logo + name), title, type, date, venue
+        // ---- main part: brand (logo + name), title, date, venue
         $logoSize = 40;
         $brandX = 56 + self::pasteLogo($im, 56, 36, $logoSize);
         self::textTop($im, 22, $brandX, 48, $highlight, self::SANS_BOLD, mb_strtoupper($d['brand']));
@@ -130,10 +130,6 @@ class TicketImage
             $y += $lh;
         }
         $y += 6;
-
-        [$tp, $tt] = self::oneLine(mb_strtoupper($d['type']), self::BIG, [46, 42, 38, 32], $maxW);
-        self::textTop($im, $tp, 56, $y, $highlight, self::BIG, $tt);
-        $y += 46 + 8;
 
         [$dp, $dt] = self::oneLine(mb_strtoupper($d['when']), self::BIG, [44, 40, 36, 30], $maxW);
         self::textTop($im, $dp, 56, $y, $white, self::BIG, $dt);
@@ -180,6 +176,10 @@ class TicketImage
         $hint = 'SCAN DI PINTU MASUK';
         $hw = self::textWidth($hint, self::SANS_BOLD, 17);
         self::textTop($im, 17, $qrX + ($qrSize - $hw) / 2, $qrY + $qrSize + 22, $white, self::SANS_BOLD, $hint);
+
+        [$typeSize, $type] = self::oneLine(mb_strtoupper($d['type']), self::SANS_BOLD, [22, 20, 18, 16], $qrSize);
+        $typeWidth = self::textWidth($type, self::SANS_BOLD, $typeSize);
+        self::textTop($im, $typeSize, $qrX + ($qrSize - $typeWidth) / 2, $qrY + $qrSize + 50, $highlight, self::SANS_BOLD, $type);
 
         $stripX = $qrX + $qrSize + 26;
         self::rotated($im, 46, $stripX, 52, $H - 104, $white, self::BIG, mb_strtoupper($d['event']), [46, 42, 38, 34, 30]);

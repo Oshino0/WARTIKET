@@ -15,7 +15,10 @@
             <td class="td">{{ $withdrawal->created_at->translatedFormat('d M Y, H:i') }}</td>
             <td class="td">
               <span class="font-medium">{{ $withdrawal->eo->organization_name ?: $withdrawal->eo->name }}</span>
-              <a class="block text-xs text-brand hover:underline" href="{{ route('admin.orders.show', $withdrawal->payment->order_id) }}">{{ $withdrawal->payment->order->order_number }}</a>
+              <span class="block text-xs text-gray-500">{{ $withdrawal->payments->count() }} pembayaran:</span>
+              @foreach ($withdrawal->payments as $payment)
+                <a class="block text-xs text-brand hover:underline" href="{{ route('admin.orders.show', $payment->order_id) }}">{{ $payment->order->order_number }}</a>
+              @endforeach
             </td>
             <td class="td text-right font-medium">{{ \App\Support\Money::rp($withdrawal->amount) }}</td>
             <td class="td">
@@ -25,6 +28,7 @@
             <td class="td">
               <span>{{ $withdrawal->label() }}</span>
               @if ($withdrawal->admin_note)<span class="block text-xs text-gray-500">{{ $withdrawal->admin_note }}</span>@endif
+              @if ($withdrawal->getAttribute('reference_no'))<span class="block text-xs text-gray-500">Referensi lama: {{ $withdrawal->getAttribute('reference_no') }}</span>@endif
               @if ($withdrawal->paid_at)<span class="block text-xs text-gray-500">Ditransfer {{ $withdrawal->paid_at->translatedFormat('d M Y, H:i') }}</span>@endif
             </td>
             <td class="td">
@@ -44,6 +48,18 @@
                   @csrf
                   <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Catatan transfer (opsional)">
                   <button class="btn btn-primary" type="submit">Tandai sudah ditransfer</button>
+                </form>
+              @elseif ($withdrawal->status === \App\Models\Withdrawal::LEGACY_PENDING)
+                <p class="mb-2 text-xs text-amber-700">Periksa referensi lama terlebih dahulu; jangan transfer ulang jika sudah diproses.</p>
+                <form action="{{ route('admin.withdrawals.complete', $withdrawal) }}" method="POST" class="space-y-2">
+                  @csrf
+                  <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Hasil verifikasi payout lama" required>
+                  <button class="btn btn-primary" type="submit">Tandai sudah dibayar</button>
+                </form>
+                <form action="{{ route('admin.withdrawals.reject', $withdrawal) }}" method="POST" class="mt-3 space-y-2">
+                  @csrf
+                  <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Alasan pelepasan saldo" required>
+                  <button class="btn btn-ghost text-red-700" type="submit">Tandai gagal</button>
                 </form>
               @else
                 <span class="text-sm text-gray-400">—</span>

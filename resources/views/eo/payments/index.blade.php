@@ -34,6 +34,24 @@
   </dl>
   <p class="mt-2 text-xs text-gray-500">Ringkasan mengikuti filter tanggal dan sumber. "Belum dicairkan" selalu dihitung dari seluruh transaksi.</p>
 
+  <div class="mt-5 rounded-2xl border border-violet-100 bg-white p-4">
+    @if ($withdrawalQuote['amount'] > 0)
+      <details>
+        <summary class="btn btn-primary inline-flex cursor-pointer">Withdraw semua saldo tersedia · {{ $rp($withdrawalQuote['amount']) }}</summary>
+        <p class="mt-3 text-sm text-gray-500">Permintaan ini mencakup {{ $withdrawalQuote['payments'] }} pembayaran Midtrans yang memenuhi syarat dan menunggu persetujuan admin.</p>
+        <form action="{{ route('eo.withdrawals.store') }}" method="POST" class="mt-4 grid max-w-xl gap-3 sm:grid-cols-2">
+          @csrf
+          <input class="input sm:col-span-2" name="beneficiary_name" value="{{ auth()->user()->organization_name ?: auth()->user()->name }}" maxlength="255" placeholder="Nama pemilik rekening" required>
+          <input class="input" name="beneficiary_account" inputmode="numeric" pattern="[0-9]{4,32}" maxlength="32" placeholder="Nomor rekening / e-wallet" required>
+          <input class="input" name="beneficiary_bank" pattern="[A-Za-z0-9_]{2,30}" maxlength="30" placeholder="Kode bank, mis. bca" required>
+          <button class="btn btn-primary sm:col-span-2" type="submit">Ajukan withdraw</button>
+        </form>
+      </details>
+    @else
+      <p class="text-sm text-gray-500">Belum ada pembayaran Midtrans yang siap ditarik.</p>
+    @endif
+  </div>
+
   <div class="mt-6 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
     <table class="w-full min-w-[62rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Referensi</th><th class="th">Pesanan</th><th class="th">Sumber</th><th class="th text-right">Jumlah</th><th class="th">Metode</th><th class="th">Status</th><th class="th">Dibayar</th><th class="th">Withdraw</th></tr></thead>
@@ -41,14 +59,6 @@
         @forelse ($payments as $payment)
           @php
             $withdrawal = $payment->withdrawals->first();
-            $orderNet = round((float) $payment->order->subtotal - round((float) $payment->order->subtotal * (float) $payment->order->commission_rate / 100, 2), 2);
-            $canWithdraw = $payment->provider === 'midtrans'
-              && $payment->status === \App\Models\Payment::PAID
-              && ! $payment->needs_review
-              && in_array($payment->order->status, \App\Models\Order::REVENUE_STATUSES, true)
-              && ! in_array($withdrawal?->status, \App\Models\Withdrawal::BALANCE_STATUSES, true)
-              && $orderNet > 0
-              && $orderNet <= $outstanding;
           @endphp
           <tr>
             <td class="td font-medium">{{ $payment->reference_id ?? '–' }}</td>
@@ -59,24 +69,9 @@
             <td class="td">{{ $payment->label() }}</td>
             <td class="td text-gray-500">{{ $payment->paid_at?->translatedFormat('d M Y, H:i') ?? '–' }}</td>
             <td class="td">
-              @if ($withdrawal && in_array($withdrawal->status, \App\Models\Withdrawal::BALANCE_STATUSES, true))
-                <span>{{ $withdrawal->label() }}</span>
+              @if ($withdrawal)
+                <span class="{{ $withdrawal->status === \App\Models\Withdrawal::REJECTED ? 'text-red-700' : '' }}">{{ $withdrawal->label() }}</span>
                 @if ($withdrawal->admin_note)<span class="block text-xs text-gray-500">{{ $withdrawal->admin_note }}</span>@endif
-              @elseif ($withdrawal?->status === \App\Models\Withdrawal::REJECTED)
-                <span class="text-red-700">{{ $withdrawal->label() }}</span>
-                @if ($withdrawal->admin_note)<span class="block text-xs text-gray-500">{{ $withdrawal->admin_note }}</span>@endif
-              @endif
-              @if ($canWithdraw)
-                <details class="mt-2">
-                  <summary class="cursor-pointer font-medium text-brand">Withdraw {{ $rp($orderNet) }}</summary>
-                  <form action="{{ route('eo.payments.withdraw', $payment) }}" method="POST" class="mt-3 min-w-64 space-y-2">
-                    @csrf
-                    <input class="input w-full" name="beneficiary_name" value="{{ auth()->user()->organization_name ?: auth()->user()->name }}" maxlength="255" placeholder="Nama pemilik rekening" required>
-                    <input class="input w-full" name="beneficiary_account" inputmode="numeric" pattern="[0-9]{4,32}" maxlength="32" placeholder="Nomor rekening / e-wallet" required>
-                    <input class="input w-full" name="beneficiary_bank" pattern="[A-Za-z0-9_]{2,30}" maxlength="30" placeholder="Kode bank, mis. bca" required>
-                    <button class="btn btn-primary" type="submit">Ajukan withdraw</button>
-                  </form>
-                </details>
               @endif
             </td>
           </tr>

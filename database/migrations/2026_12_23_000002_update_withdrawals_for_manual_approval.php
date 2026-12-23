@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,11 +19,14 @@ return new class extends Migration
         }
 
         if (Schema::hasColumn('withdrawals', 'request_key')) {
-            Schema::table('withdrawals', function (Blueprint $table) {
-                $table->dropUnique(['request_key']);
-                $table->dropUnique(['reference_no']);
-                $table->dropColumn(['request_key', 'reference_no', 'failure_note']);
-            });
+            DB::table('withdrawals')->whereIn('status', ['pending', 'queued'])->update([
+                'status' => 'legacy_pending',
+                'admin_note' => DB::raw("COALESCE(admin_note, failure_note, 'Withdraw lama perlu diverifikasi sebelum transfer manual.')"),
+            ]);
+            DB::table('withdrawals')->where('status', 'failed')->update([
+                'status' => 'rejected',
+                'admin_note' => DB::raw("COALESCE(admin_note, failure_note, 'Permintaan withdraw lama gagal.')"),
+            ]);
         }
     }
 
@@ -35,12 +39,5 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasColumn('withdrawals', 'request_key')) {
-            Schema::table('withdrawals', function (Blueprint $table) {
-                $table->uuid('request_key')->nullable()->unique();
-                $table->string('reference_no')->nullable()->unique();
-                $table->string('failure_note')->nullable();
-            });
-        }
     }
 };

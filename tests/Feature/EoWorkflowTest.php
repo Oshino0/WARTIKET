@@ -102,6 +102,9 @@ class EoWorkflowTest extends TestCase
         $this->assertSame(2, $reguler->fresh()->sold);
         $this->assertCount(2, Ticket::all());
         $this->assertEquals(200000, $order->payments()->firstOrFail()->amount);
+        $this->actingAs($eo)->get(route('eo.orders.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Reguler', '× 2'], false);
     }
 
     public function test_ots_refuses_to_oversell_and_rejects_other_eos_tickets(): void

@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Payment extends Model
 {
@@ -49,9 +49,9 @@ class Payment extends Model
         return $this->belongsTo(Order::class);
     }
 
-    public function withdrawals(): HasMany
+    public function withdrawals(): BelongsToMany
     {
-        return $this->hasMany(Withdrawal::class);
+        return $this->belongsToMany(Withdrawal::class, 'withdrawal_payments');
     }
 
     public function label(): string
