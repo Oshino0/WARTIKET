@@ -124,22 +124,16 @@ body .glass-hero a.rounded-full:hover{background:rgba(255,255,255,.28);transform
 /* No live blur anywhere in the hero: it repaints over moving light and flickers */
 body section.glass-hero{-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* Spotlight event card */
-.spot-card{display:block;width:100%;max-width:400px;justify-self:center;overflow:hidden;border-radius:20px;
-  background:#22104F;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 40px -20px rgba(0,0,0,.7);
-  transition:border-color .2s}
-.spot-card:hover{border-color:#67E8F9}
-.spot-media{display:block;aspect-ratio:16/10;background:linear-gradient(135deg,#6D28D9,#22104F)}
-.spot-media img{width:100%;height:100%;object-fit:cover}
-.spot-info{display:grid;gap:4px;padding:16px 20px 20px;font-size:.875rem;color:#DDD6FE}
-.spot-info strong{font-size:1.125rem;color:#fff}
-.spot-cta{margin-top:8px;font-weight:700;color:#67E8F9}
-@media (min-width:1024px){.spot-card{justify-self:end}}
+/* Concert stage (drawn by glass.js) */
+.stage{position:relative;height:260px;overflow:hidden;border-radius:20px;background:#12062E;border:1px solid rgba(255,255,255,.22)}
+.stage canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+.stage-btn{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;border-radius:99px;
+  padding:6px 14px;font-size:12px;font-weight:700;color:#12062E;background:#fff}
 
 /* Logo: the mark is dark purple, so it needs a solid white tile on the night theme */
-.logo-tile{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:44px;height:44px;
+.logo-tile{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:36px;height:36px;
   border-radius:12px;background:#fff;box-shadow:0 0 0 3px rgba(167,139,250,.35)}
-.logo-tile img{width:38px;height:38px;object-fit:contain}
+.logo-tile img{width:32px;height:32px;object-fit:contain}
 
 @media (prefers-reduced-motion:reduce){
   .hero-lights i,body .glass-hero *{animation:none!important}
@@ -207,3 +201,6 @@ body.night section.glass-hero.bg-gradient-to-br{background:rgba(255,255,255,.06)
 @media (max-width:640px){body.night main .rounded-2xl.bg-white{background-color:rgba(255,255,255,.1)}}
 @media (prefers-reduced-transparency:reduce){html body.night{--glass:#271456}}
 @media print{body.night,body.night *{color:#000!important}}
+
+.logo-tile-sm{width:32px;height:32px;border-radius:8px}
+.logo-tile-sm img{width:28px;height:28px}

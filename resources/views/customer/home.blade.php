@@ -33,22 +33,11 @@
         </div>
       </div>
 
-      {{-- Spotlight: a real event instead of placeholder artwork --}}
-      @php $spot = $featured->first() ?? $latest->first(); @endphp
-      @if ($spot)
-        <a href="{{ route('products.show', $spot) }}" class="spot-card">
-          <span class="spot-media">
-            @if ($spot->image_url)
-              <img src="{{ $spot->image_url }}" alt="" width="640" height="400">
-            @endif
-          </span>
-          <span class="spot-info">
-            <strong>{{ $spot->name }}</strong>
-            <span>{{ collect([$spot->start_at?->translatedFormat('d M Y'), $spot->location])->filter()->join(', ') }}</span>
-            <span class="spot-cta">Lihat tiket</span>
-          </span>
-        </a>
-      @endif
+      {{-- Interactive concert stage. Same footprint as the old ticket stack, so the hero keeps its height. --}}
+      <div class="stage mx-auto w-full max-w-[340px] lg:mx-0 lg:justify-self-end">
+        <canvas role="img" aria-label="Animasi panggung konser"></canvas>
+        <button type="button" class="stage-btn">Ramaikan panggung</button>
+      </div>
     </div>
   </section>
 
