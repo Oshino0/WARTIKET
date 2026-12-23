@@ -1,8 +1,10 @@
 @php
-  $scanLayout = auth()->user()?->isAdmin() ? 'layouts.admin' : 'layouts.eo';
-  $scanCheck = auth()->user()?->isAdmin() ? route('admin.scan.check') : route('eo.scan.check');
-  $scanManifest = auth()->user()?->isAdmin() ? route('admin.scan.manifest') : route('eo.scan.manifest');
-  $scanSync = auth()->user()?->isAdmin() ? route('admin.scan.sync') : route('eo.scan.sync');
+  $user = auth()->user();
+  $scanLayout = $user->isAdmin() ? 'layouts.admin' : ($user->isOfficer() ? 'layouts.app' : 'layouts.eo');
+  $scanPrefix = $user->isAdmin() ? 'admin' : ($user->isOfficer() ? 'officer' : 'eo');
+  $scanCheck = route($scanPrefix . '.scan.check');
+  $scanManifest = route($scanPrefix . '.scan.manifest');
+  $scanSync = route($scanPrefix . '.scan.sync');
 @endphp
 @extends($scanLayout)
 @section('title', 'Scan Barcode')

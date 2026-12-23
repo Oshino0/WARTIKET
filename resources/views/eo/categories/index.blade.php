@@ -18,14 +18,18 @@
             <td class="td">{{ $category->is_active ? 'Aktif' : 'Nonaktif' }}</td>
             <td class="td">
               @if ($category->eo_id === null)
-                <span class="block text-right text-xs text-gray-400">Kategori platform</span>
+                <span class="block text-right text-xs text-gray-400">Kategori platform · dikelola admin</span>
               @else
               <div class="flex justify-end gap-2">
                 <a href="{{ route('eo.categories.edit', $category) }}" class="btn btn-ghost !py-1">Ubah</a>
-                <form action="{{ route('eo.categories.destroy', $category) }}" method="POST" onsubmit="return confirm('Hapus kategori {{ addslashes($category->name) }}?')">
-                  @csrf @method('DELETE')
-                  <button class="btn btn-danger !py-1">Hapus</button>
-                </form>
+                @if ($category->products_count === 0)
+                  <form action="{{ route('eo.categories.destroy', $category) }}" method="POST" onsubmit="return confirm('Hapus kategori {{ addslashes($category->name) }}?')">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-danger !py-1">Hapus</button>
+                  </form>
+                @else
+                  <span class="self-center text-xs text-gray-400" title="Pindahkan atau hapus produk sebelum menghapus kategori">Dipakai produk</span>
+                @endif
               </div>
               @endif
             </td>

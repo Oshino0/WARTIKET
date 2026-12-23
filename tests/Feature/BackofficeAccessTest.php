@@ -10,7 +10,7 @@ class BackofficeAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function user(string $role, string $email = null, array $extra = []): User
+    private function user(string $role, ?string $email = null, array $extra = []): User
     {
         return User::create($extra + [
             'name' => ucfirst($role), 'email' => $email ?? $role.'@test.id', 'password' => 'password12',
@@ -30,6 +30,37 @@ class BackofficeAccessTest extends TestCase
             $this->assertAuthenticatedAs($user);
             $this->post(route('logout'))->assertRedirect(route('admin.login'));
         }
+    }
+
+    public function test_officer_signs_in_to_the_ticket_scanner(): void
+    {
+        $officer = $this->user(User::ROLE_OFFICER);
+
+        $this->post(route('admin.authenticate'), ['email' => $officer->email, 'password' => 'password12'])
+            ->assertRedirect(route('officer.scan.index'));
+
+        $this->get(route('officer.scan.index'))
+            ->assertOk()
+            ->assertSee('Scan Barcode');
+
+        $this->get(route('officer.scan.manifest'))
+            ->assertOk()
+            ->assertJsonStructure(['today', 'tickets', 'next']);
+
+        $this->postJson(route('officer.scan.check'), ['code' => 'unknown-ticket'])
+            ->assertOk()
+            ->assertJsonPath('result', 'invalid');
+    }
+
+    public function test_signed_in_customers_can_reach_orders_and_profile(): void
+    {
+        $customer = $this->user(User::ROLE_CUSTOMER);
+
+        $this->actingAs($customer)->get(route('home'))
+            ->assertOk()
+            ->assertSee(route('orders.index'))
+            ->assertSee(route('profile.edit'))
+            ->assertSee('Keluar');
     }
 
     public function test_customer_login_page_refuses_back_office_accounts(): void

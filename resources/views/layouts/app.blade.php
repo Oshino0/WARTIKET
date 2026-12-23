@@ -45,6 +45,17 @@
           </svg>
           <span>Support</span>
         </a>
+        @auth
+          @if (auth()->user()->isCustomer())
+            <a href="{{ route('orders.index') }}" class="text-sm font-semibold text-gray-600 hover:text-brand">Pesanan</a>
+            <a href="{{ route('profile.edit') }}" class="text-sm font-semibold text-gray-600 hover:text-brand">Profil</a>
+          @elseif (auth()->user()->isOfficer())
+            <a href="{{ route('officer.scan.index') }}" class="text-sm font-semibold text-gray-600 hover:text-brand">Scan</a>
+          @endif
+          <form action="{{ route('logout') }}" method="POST">@csrf
+            <button class="text-sm font-semibold text-gray-600 hover:text-brand">Keluar</button>
+          </form>
+        @endauth
       </div>
 
     </div>

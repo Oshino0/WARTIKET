@@ -118,3 +118,6 @@
     }
   }
 </style>
+{{-- Glass theme: plain static files, no build step. filemtime busts the cache after edits. --}}
+<link rel="stylesheet" href="{{ asset('css/glass.css') }}?v={{ filemtime(public_path('css/glass.css')) }}">
+<script src="{{ asset('js/glass.js') }}?v={{ filemtime(public_path('js/glass.js')) }}" defer></script>

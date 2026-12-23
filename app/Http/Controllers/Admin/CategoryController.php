@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class CategoryController extends Controller
 {
@@ -27,10 +26,6 @@ class CategoryController extends Controller
         $data = $this->validated($request);
         $data['slug'] = Category::uniqueSlug($data['name']);
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('categories', 'public');
-        }
-
         $category = Category::create($data);
         AuditLog::record('category.created', $category);
 
@@ -46,11 +41,8 @@ class CategoryController extends Controller
     {
         $data = $this->validated($request);
 
-        if ($request->hasFile('image')) {
-            if ($category->image) {
-                Storage::disk('public')->delete($category->image);
-            }
-            $data['image'] = $request->file('image')->store('categories', 'public');
+        if ($data['name'] !== $category->name) {
+            $data['slug'] = Category::uniqueSlug($data['name'], $category->id);
         }
 
         $category->update($data);
@@ -76,12 +68,10 @@ class CategoryController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'image' => ['nullable', 'image', 'max:2048'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
-        unset($data['image']);
 
         return $data;
     }

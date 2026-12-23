@@ -88,7 +88,7 @@ class AuthController extends Controller
     {
         return match ($user->role) {
             User::ROLE_ADMIN => route('admin.dashboard'),
-            User::ROLE_OFFICER => route('officer.dashboard'),
+            User::ROLE_OFFICER => route('officer.scan.index'),
             User::ROLE_EO, User::ROLE_EO_STAFF => route('eo.dashboard'),
             default => route('home'),
         };

@@ -33,7 +33,7 @@
       </div>
 
       {{-- Ticket stack --}}
-      <div class="relative mx-auto h-[260px] w-full max-w-[340px] lg:mx-0 lg:justify-self-end" aria-hidden="true">
+      <div class="ticket-stack relative mx-auto h-[260px] w-full max-w-[340px] lg:mx-0 lg:justify-self-end" aria-hidden="true">
         <div class="absolute left-8 top-4 w-[78%] rotate-[-7deg] rounded-2xl bg-white/70 p-4 shadow-soft ring-1 ring-violet-100">
           <div class="h-16 rounded-xl bg-gradient-to-r from-violet-100 to-brand/15"></div>
           <div class="mt-3 h-2 w-2/3 rounded-full bg-violet-100"></div>

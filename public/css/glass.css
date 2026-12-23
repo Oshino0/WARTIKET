@@ -1,0 +1,102 @@
+/* JualTiket glass theme.
+   Idea: tickets made of frosted, foil-stamped glass over slow stage lighting.
+   Selectors start with `body` so they outrank Tailwind CDN's single-class utilities. */
+:root{
+  --violet:#6D28D9; --orchid:#D946EF; --sky:#38BDF8; --base:#F3F0FF;
+  --glass:rgba(255,255,255,.62); --edge:rgba(255,255,255,.85);
+  --shadow:0 1px 2px rgba(46,16,101,.06),0 12px 32px -8px rgba(46,16,101,.16);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+
+/* Backdrop: glass only reads as glass when there is colour behind it */
+html{background:var(--base)}
+html body,html body.bg-gray-50{background:transparent;isolation:auto}
+body::before{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 34% at 15% 18%,rgba(167,139,250,.55),transparent 70%),
+    radial-gradient(32% 30% at 88% 12%,rgba(217,70,239,.24),transparent 70%),
+    radial-gradient(40% 36% at 78% 85%,rgba(56,189,248,.26),transparent 70%),
+    radial-gradient(34% 32% at 8% 92%,rgba(109,40,217,.22),transparent 70%);
+  animation:lights 28s ease-in-out infinite alternate}
+/* transform only, so the GPU does the work */
+@keyframes lights{to{transform:translate3d(3%,-4%,0) scale(1.08)}}
+
+/* Surfaces. 62% white keeps dark text readable */
+body .bg-white{background-color:var(--glass)}
+body .rounded-2xl.bg-white,body .rounded-3xl{
+  border:1px solid var(--edge);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+/* no blur inside blur: costly and invisible */
+body .rounded-2xl .rounded-2xl{-webkit-backdrop-filter:none;backdrop-filter:none}
+body .rounded-3xl.bg-gradient-to-br{background-image:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.35))}
+
+/* Navigation: header, sidebar, footer */
+body header.sticky,body div.md\:flex>aside,body footer{
+  background:rgba(255,255,255,.55);border-color:var(--edge);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%)}
+body header.sticky{transition:box-shadow .3s}
+body header.is-scrolled{box-shadow:0 8px 30px -12px rgba(46,16,101,.28)}
+body nav a{transition:background-color .2s,color .2s,transform .25s var(--ease)}
+body aside nav a:hover{background:rgba(255,255,255,.7);transform:translateX(3px)}
+body aside nav a.bg-brand-surface{background:rgba(255,255,255,.85);box-shadow:inset 3px 0 var(--violet),var(--shadow)}
+
+/* Buttons: lift on hover, settle on press */
+body .btn{transition:transform .25s var(--ease),box-shadow .25s,background-color .2s}
+body .btn:hover:not(:disabled){transform:translateY(-2px)}
+body .btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+body .btn-primary{background-image:linear-gradient(135deg,rgba(255,255,255,.2),transparent 60%);
+  border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 20px -8px rgba(109,40,217,.65)}
+body .btn-ghost,body .btn-danger{background-color:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* Fields: slightly more solid, because people type into them */
+body .input,body header form[role=search]{background-color:rgba(255,255,255,.78)}
+
+/* Tables */
+body table thead,body table thead.bg-gray-50{background:rgba(237,233,254,.6)}
+body table tbody tr{transition:background-color .2s}
+body table tbody tr:hover{background:rgba(255,255,255,.65)}
+
+/* Ticket perforation notches, retinted for the new backdrop */
+body .perf::before,body .perf::after{background:#E9E3FF;border-color:var(--edge)}
+
+/* Product cards: a soft light follows the pointer (position set by glass.js) */
+body a.group.rounded-2xl{position:relative}
+body a.group.rounded-2xl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),transparent 65%);
+  opacity:0;transition:opacity .3s}
+body a.group.rounded-2xl:hover::after{opacity:1}
+
+/* Signature: the hero ticket stack floats, fans out on hover, and catches foil light */
+.ticket-stack{animation:float 7s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.ticket-stack>div{transition:translate .5s var(--ease)}
+.ticket-stack:hover>div:nth-child(1){translate:-18px -8px}
+.ticket-stack:hover>div:nth-child(2){translate:18px 14px}
+body .ticket-stack>div:last-child{overflow:hidden;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--edge)}
+.ticket-stack>div:last-child::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 35%,rgba(56,189,248,.22) 45%,rgba(255,255,255,.75) 50%,rgba(217,70,239,.2) 55%,transparent 65%);
+  transform:translateX(-110%);animation:foil 7s ease-in-out infinite}
+@keyframes foil{0%,60%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
+
+/* Flash messages slide in once, so feedback gets noticed */
+body [role=status].mb-6,body [role=alert].mb-6{animation:slide .45s var(--ease) both}
+@keyframes slide{from{opacity:0;transform:translateY(-10px)}}
+
+body :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+
+/* Phones: lighter blur on repeated cards */
+@media (max-width:640px){body main .rounded-2xl.bg-white{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(255,255,255,.76)}}
+
+/* Accessibility and fallbacks */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.92)}}
+@media (prefers-reduced-transparency:reduce){:root{--glass:#fff}
+  body *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@media (prefers-reduced-motion:reduce){
+  body::before,.ticket-stack,.ticket-stack>div:last-child::after{animation:none!important}
+  body .btn:hover,body aside nav a:hover{transform:none}}
+/* Receipts print on plain white */
+@media print{html{background:#fff}body::before{display:none}
+  body *{background-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;animation:none!important}}
+
+/* Barcodes keep a solid white quiet zone so gate scanners read them */
+body img[alt^="Barcode"]{background:#fff;padding:8px;border-radius:8px}

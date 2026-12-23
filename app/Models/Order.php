@@ -89,4 +89,13 @@ class Order extends Model
     {
         return self::LABELS[$this->status] ?? $this->status;
     }
+
+    public static function filterLabels(): array
+    {
+        return array_diff_key(self::LABELS, array_flip([
+            self::PENDING_VERIFICATION,
+            self::REJECTED,
+            self::REFUNDED,
+        ]));
+    }
 }

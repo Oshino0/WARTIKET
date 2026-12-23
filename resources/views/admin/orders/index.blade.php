@@ -9,7 +9,7 @@
     <label for="status" class="sr-only">Status</label>
     <select id="status" name="status" class="input max-w-[14rem]">
       <option value="">Semua status</option>
-      @foreach (\App\Models\Order::LABELS as $value => $label)
+      @foreach (\App\Models\Order::filterLabels() as $value => $label)
         <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
       @endforeach
     </select>

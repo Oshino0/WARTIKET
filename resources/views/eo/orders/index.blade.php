@@ -17,7 +17,7 @@
     <input type="date" name="day" value="{{ request('day') }}" class="input" aria-label="Tanggal berlaku tiket" title="Tanggal berlaku tiket">
     <select name="status" class="input" aria-label="Status">
       <option value="">Semua status</option>
-      @foreach (\App\Models\Order::LABELS as $value => $label)
+      @foreach (\App\Models\Order::filterLabels() as $value => $label)
         <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
       @endforeach
     </select>

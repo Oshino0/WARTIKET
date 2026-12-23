@@ -1,12 +1,12 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer;
 use App\Http\Controllers\Eo;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\Officer;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureRole;
@@ -126,8 +126,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::post('withdrawals/{withdrawal}/reject', [Admin\WithdrawalController::class, 'reject'])->name('withdrawals.reject');
     Route::post('withdrawals/{withdrawal}/complete', [Admin\WithdrawalController::class, 'complete'])->name('withdrawals.complete');
 
-    Route::get('account', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
-    Route::put('account', [\App\Http\Controllers\AccountController::class, 'update'])->name('account.update');
+    Route::get('account', [AccountController::class, 'edit'])->name('account.edit');
+    Route::put('account', [AccountController::class, 'update'])->name('account.update');
     Route::resource('accounts', Admin\AccountController::class)->except(['show', 'destroy']);
 
     Route::resource('eo-accounts', Admin\EoAccountController::class)->except(['show', 'destroy']);
@@ -148,8 +148,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
 */
 Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_staff'])->group(function () {
     Route::get('/dashboard', [Eo\DashboardController::class, 'index'])->name('dashboard');
-    Route::get('account', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
-    Route::put('account', [\App\Http\Controllers\AccountController::class, 'update'])->name('account.update');
+    Route::get('account', [AccountController::class, 'edit'])->name('account.edit');
+    Route::put('account', [AccountController::class, 'update'])->name('account.update');
 
     // Field operations: EO manager and gate staff.
     Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
@@ -191,9 +191,12 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
 
 /*
 |--------------------------------------------------------------------------
-| Officer (scanner arrives in Phase 5)
+| Ticket officer
 |--------------------------------------------------------------------------
 */
-Route::prefix('officer')->name('officer.')->middleware(['auth', EnsureRole::class.':officer,admin'])->group(function () {
-    Route::get('/', [Officer\DashboardController::class, 'index'])->name('dashboard');
+Route::prefix('officer')->name('officer.')->middleware(['auth', EnsureRole::class.':officer'])->group(function () {
+    Route::get('/scan', [Eo\ScanController::class, 'index'])->name('scan.index');
+    Route::get('/scan/manifest', [Eo\ScanController::class, 'manifest'])->middleware('throttle:30,1')->name('scan.manifest');
+    Route::post('/scan/sync', [Eo\ScanController::class, 'sync'])->middleware('throttle:30,1')->name('scan.sync');
+    Route::post('/scan/check', [Eo\ScanController::class, 'check'])->middleware('throttle:240,1')->name('scan.check');
 });

@@ -7,14 +7,13 @@
     // [route, label, url pattern, manager-only?]  Routes arrive stage by stage; hidden until they exist.
     $groups = [
       'Manajemen Event' => [
-        ['eo.dashboard', 'Dashboard', 'eo/dashboard', true],
+        ['eo.dashboard', 'Dashboard', 'eo/dashboard', false],
         ['eo.categories.index', 'Kategori', 'eo/categories*', true],
         ['eo.products.index', 'Produk', 'eo/products*', true],
         ['eo.orders.index', 'Pesanan', 'eo/orders*', true],
         ['eo.payments.index', 'Pembayaran', 'eo/payments*', true],
       ],
       'Operasional Hari-H' => [
-        ['eo.dashboard', 'Beranda Lapangan', 'eo/dashboard', false],
         ['eo.ots.index', 'Penjualan OTS', 'eo/ots*', false],
         ['eo.scan.index', 'Scan Barcode', 'eo/scan*', false],
         ['eo.upgrade.index', 'Upgrade Tiket', 'eo/upgrade*', false],

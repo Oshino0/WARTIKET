@@ -120,7 +120,7 @@ class GuestCheckoutTest extends TestCase
             ->assertSeeInOrder([$type->name, '× 2'], false);
     }
 
-    public function test_admin_confirmation_creates_tickets_and_emails_embedded_qr_codes(): void
+    public function test_paid_order_creates_tickets_and_emails_embedded_qr_codes(): void
     {
         Mail::fake();
         config([
@@ -128,7 +128,8 @@ class GuestCheckoutTest extends TestCase
             'services.resend.key' => 're_test_key',
             'mail.from.address' => 'tickets@example.test',
         ]);
-        [$order, $type] = $this->placeGuestOrder(quantity: 2, status: Order::PENDING_VERIFICATION);
+        [$order, $type] = $this->placeGuestOrder(quantity: 2);
+        $order->update(['status' => Order::PAID]);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
@@ -136,16 +137,14 @@ class GuestCheckoutTest extends TestCase
             ->assertOk()
             ->assertSee($order->buyer_name)
             ->assertSee($order->buyer_phone)
-            ->assertSee('Menunggu verifikasi');
+            ->assertSee('Dibayar');
 
-        $this->post(route('admin.orders.verify', $order))
-            ->assertRedirect(route('admin.orders.show', $order))
-            ->assertSessionHas('status', 'Tiket dibuat dan email berhasil dikirim.');
+        event(new OrderPaid($order));
 
         $this->assertSame(Order::SENT, $order->fresh()->status);
         $this->assertDatabaseCount('tickets', 2);
-        $this->assertSame(2, $type->fresh()->sold);
-        $this->assertSame(0, $type->fresh()->reserved);
+        $this->assertSame(0, $type->fresh()->sold);
+        $this->assertSame(2, $type->fresh()->reserved);
 
         $ticketCodes = $order->items()->with('tickets')->get()->flatMap(
             fn ($item) => $item->tickets->pluck('ticket_code'),
@@ -182,45 +181,47 @@ class GuestCheckoutTest extends TestCase
         $this->assertDatabaseCount('tickets', 2);
     }
 
-    public function test_admin_cannot_mark_mail_as_sent_when_log_transport_is_active(): void
+    public function test_paid_order_is_not_marked_sent_when_log_transport_is_active(): void
     {
         Mail::fake();
         config(['mail.default' => 'log']);
-        [$order, $type] = $this->placeGuestOrder(status: Order::PENDING_VERIFICATION);
+        [$order, $type] = $this->placeGuestOrder();
+        $order->update(['status' => Order::PAID]);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
-            ->post(route('admin.orders.verify', $order))
+            ->post(route('admin.orders.resend', $order))
             ->assertSessionHasErrors('order');
 
-        $this->assertSame(Order::PENDING_VERIFICATION, $order->fresh()->status);
+        $this->assertSame(Order::PAID, $order->fresh()->status);
         $this->assertSame(1, $type->fresh()->reserved);
         $this->assertSame(0, $type->fresh()->sold);
         $this->assertDatabaseCount('tickets', 0);
         Mail::assertNothingSent();
     }
 
-    public function test_admin_cannot_send_with_resend_until_api_key_is_configured(): void
+    public function test_paid_order_cannot_be_sent_with_resend_until_api_key_is_configured(): void
     {
         Mail::fake();
         config([
             'mail.default' => 'resend',
             'services.resend.key' => null,
         ]);
-        [$order, $type] = $this->placeGuestOrder(status: Order::PENDING_VERIFICATION);
+        [$order, $type] = $this->placeGuestOrder();
+        $order->update(['status' => Order::PAID]);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
-            ->post(route('admin.orders.verify', $order))
+            ->post(route('admin.orders.resend', $order))
             ->assertSessionHasErrors('order');
 
-        $this->assertSame(Order::PENDING_VERIFICATION, $order->fresh()->status);
+        $this->assertSame(Order::PAID, $order->fresh()->status);
         $this->assertSame(1, $type->fresh()->reserved);
         $this->assertDatabaseCount('tickets', 0);
         Mail::assertNothingSent();
     }
 
-    public function test_admin_cannot_send_from_an_unverified_default_sender(): void
+    public function test_paid_order_cannot_be_sent_from_an_unverified_default_sender(): void
     {
         Mail::fake();
         config([
@@ -228,14 +229,15 @@ class GuestCheckoutTest extends TestCase
             'services.resend.key' => 're_test_key',
             'mail.from.address' => 'hello@example.com',
         ]);
-        [$order, $type] = $this->placeGuestOrder(status: Order::PENDING_VERIFICATION);
+        [$order, $type] = $this->placeGuestOrder();
+        $order->update(['status' => Order::PAID]);
         $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
 
         $this->actingAs($admin)
-            ->post(route('admin.orders.verify', $order))
+            ->post(route('admin.orders.resend', $order))
             ->assertSessionHasErrors('order');
 
-        $this->assertSame(Order::PENDING_VERIFICATION, $order->fresh()->status);
+        $this->assertSame(Order::PAID, $order->fresh()->status);
         $this->assertSame(1, $type->fresh()->reserved);
         $this->assertDatabaseCount('tickets', 0);
         Mail::assertNothingSent();
@@ -259,17 +261,18 @@ class GuestCheckoutTest extends TestCase
         $this->assertSame(0, $type->fresh()->reserved);
     }
 
-    public function test_admin_can_reject_guest_order_and_release_reserved_stock(): void
+    public function test_customer_can_cancel_order_and_release_reserved_stock(): void
     {
-        [$order, $type] = $this->placeGuestOrder(quantity: 2, status: Order::PENDING_VERIFICATION);
-        $admin = $this->user(User::ROLE_ADMIN, 'admin@example.test');
+        $type = $this->ticketType();
+        $buyer = $this->user(User::ROLE_CUSTOMER, 'cancel-order@example.test');
+        $order = app(OrderService::class)->create($buyer, [$type->id => 2]);
 
-        $this->actingAs($admin)
-            ->post(route('admin.orders.reject', $order))
-            ->assertRedirect(route('admin.orders.show', $order))
-            ->assertSessionHas('status', 'Pesanan ditolak dan stok tiket dikembalikan.');
+        $this->actingAs($buyer)
+            ->post(route('orders.cancel', $order->order_number))
+            ->assertRedirect(route('orders.show', $order->order_number))
+            ->assertSessionHas('status', 'Pesanan dibatalkan.');
 
-        $this->assertSame(Order::REJECTED, $order->fresh()->status);
+        $this->assertSame(Order::CANCELLED, $order->fresh()->status);
         $this->assertSame(0, $type->fresh()->reserved);
         $this->assertSame(0, $type->fresh()->sold);
         $this->assertDatabaseCount('tickets', 0);
@@ -340,7 +343,7 @@ class GuestCheckoutTest extends TestCase
         Mail::assertSent(GuestOrderTickets::class, 1);
     }
 
-    private function placeGuestOrder(int $quantity = 1, string $status = Order::PENDING): array
+    private function placeGuestOrder(int $quantity = 1): array
     {
         $type = $this->ticketType();
         $this->post(route('checkout.store'), [
@@ -351,9 +354,6 @@ class GuestCheckoutTest extends TestCase
         ])->assertRedirect();
 
         $order = Order::sole();
-        if ($status !== Order::PENDING) {
-            $order->update(['status' => $status]);
-        }
 
         return [$order, $type];
     }

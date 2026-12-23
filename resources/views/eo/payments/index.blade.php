@@ -15,7 +15,7 @@
     </select>
     <select name="status" class="input max-w-[11rem]" aria-label="Status">
       <option value="">Semua status</option>
-      @foreach (\App\Models\Payment::LABELS as $v => $l)
+      @foreach (\App\Models\Payment::filterLabels() as $v => $l)
         <option value="{{ $v }}" @selected(request('status') === $v)>{{ $l }}</option>
       @endforeach
     </select>
