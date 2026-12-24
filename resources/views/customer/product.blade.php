@@ -75,10 +75,10 @@
                     </div>
 
                     @if (! $disabled)
-                      <div class="flex shrink-0 items-center gap-1" data-stepper data-price="{{ (float) $type->price }}" data-min="{{ $type->min_per_order }}">
+                      <div class="ticket-stepper flex shrink-0 items-center gap-1 p-1" data-stepper data-price="{{ (float) $type->price }}" data-min="{{ $type->min_per_order }}" data-max="{{ $max }}">
                         <button type="button" class="btn btn-ghost !px-3 !py-1" data-dec aria-label="Kurangi {{ $type->name }}">−</button>
                         <input type="number" name="items[{{ $type->id }}]" value="0" min="0" max="{{ $max }}"
-                               class="w-12 rounded-lg border border-gray-300 py-1 text-center text-sm" aria-label="Jumlah {{ $type->name }}">
+                               class="w-10 py-1 text-center text-sm" aria-label="Jumlah {{ $type->name }}">
                         <button type="button" class="btn btn-ghost !px-3 !py-1" data-inc aria-label="Tambah {{ $type->name }}">+</button>
                       </div>
                     @endif
@@ -178,7 +178,7 @@
 
       form.querySelectorAll('[data-stepper]').forEach(function (s) {
         var input = s.querySelector('input');
-        var max = parseInt(input.max, 10);
+        var max = parseInt(s.dataset.max, 10);
         s.querySelector('[data-inc]').addEventListener('click', function () {
           input.value = Math.min(max, (parseInt(input.value, 10) || 0) + 1); refresh();
         });

@@ -11,7 +11,7 @@
       <div class="flex items-center gap-5 justify-self-start">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5 text-xl font-extrabold tracking-tight text-brand">
           <span class="logo-tile">
-            <img src="{{ asset('images/logo.png') }}" alt="" width="32" height="32">
+            <img src="{{ asset('images/logo-light.png') }}" alt="" width="32" height="32">
           </span>
           <span>JualTiket</span>
         </a>
@@ -72,7 +72,7 @@
         <div class="sm:col-span-2 lg:col-span-1">
           <a href="{{ route('home') }}" class="flex items-center gap-2.5 text-lg font-extrabold text-brand">
             <span class="logo-tile logo-tile-sm">
-              <img src="{{ asset('images/logo.png') }}" alt="" width="32" height="32">
+              <img src="{{ asset('images/logo-light.png') }}" alt="" width="32" height="32">
             </span>
             JualTiket
           </a>

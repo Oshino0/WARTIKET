@@ -37,87 +37,128 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Hero concert stage: beams follow the pointer, a tap fires confetti and gets the crowd jumping.
+// Hero: glass bubbles that drift around a glass logo tile. The pointer nudges them; drag to throw.
 document.addEventListener('DOMContentLoaded', () => {
-  const stage = document.querySelector('.stage');
-  const canvas = stage?.querySelector('canvas');
+  const canvas = document.querySelector('.glass-play');
   if (!canvas) return;
   const g = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const colors = ['#D946EF', '#22D3EE', '#A78BFA', '#FDE68A'];
-  let w, h, aim = null, hype = 0, bits = [], frame = 0, visible = true;
+  const logo = new Image();
+  const tints = ['217,70,239', '34,211,238', '167,139,250'];
+  const hero = canvas.parentElement;
+  const slot = hero.querySelector('.glass-slot');
+  // Home position (offset from the logo tile) and radius.
+  const orbs = [[-150, -90, 30], [140, -110, 40], [170, 70, 22], [-125, 100, 44], [70, 125, 17], [-20, -135, 13], [-190, 10, 11]]
+    .map(([ox, oy, r], i) => ({ ox, oy, r, i, x: 0, y: 0, vx: 0, vy: 0 }));
+  let cx = 0, cy = 0, spread = 1;
+  // Keep a bubble fully inside the banner, bouncing off its sides.
+  const wall = (o) => {
+    for (const [p, v, max] of [['x', 'vx', w], ['y', 'vy', h]]) {
+      const c = Math.min(Math.max(o[p], o.r + 2), max - o.r - 2);
+      if (c !== o[p]) { o[p] = c; o[v] *= -.8; }
+    }
+  };
+  let w, h, mouse = null, held = null, frame = 0, visible = true;
 
   const resize = () => {
-    const d = window.devicePixelRatio || 1;
+    const d = Math.min(window.devicePixelRatio || 1, 1.5);
     w = canvas.clientWidth; h = canvas.clientHeight;
     canvas.width = w * d; canvas.height = h * d;
     g.setTransform(d, 0, 0, d, 0, 0);
+    sprites = orbs.map((o) => sprite(o.r, tints[o.i % 3], d));
+    const a = canvas.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    cx = b.left - a.left + b.width / 2; cy = b.top - a.top + b.height / 2;
+    spread = Math.min(1, b.width / 440);
+    orbs.forEach((o) => { o.x = cx + o.ox * spread; o.y = cy + o.oy * .7; wall(o); });
   };
-  const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+
+  let sprites = [], last = 0;
+  // Each bubble is painted once, then only moved: far cheaper than new gradients every frame.
+  const sprite = (r, tint, d) => {
+    const c = document.createElement('canvas'), size = r * 2 + 4;
+    c.width = c.height = Math.ceil(size * d);
+    const x = c.getContext('2d');
+    x.scale(d, d);
+    glass(() => x.arc(size / 2, size / 2, r, 0, 7), size / 2, size / 2, r, tint, x);
+    return c;
+  };
+
+  // One pane of glass: tinted fill, bright top edge.
+  const glass = (path, x, y, r, tint, g) => {
+    const fill = g.createLinearGradient(x - r, y - r, x + r, y + r);
+    fill.addColorStop(0, 'rgba(255,255,255,.34)');
+    fill.addColorStop(.5, `rgba(${tint},.14)`);
+    fill.addColorStop(1, `rgba(${tint},.40)`);
+    const edge = g.createLinearGradient(x, y - r, x, y + r);
+    edge.addColorStop(0, 'rgba(255,255,255,.85)');
+    edge.addColorStop(.5, 'rgba(255,255,255,.12)');
+    edge.addColorStop(1, `rgba(${tint},.7)`);
+    g.beginPath(); path();
+    g.fillStyle = fill; g.fill();
+    g.strokeStyle = edge; g.lineWidth = 1.5; g.stroke();
+  };
 
   const draw = (ms) => {
     const t = ms / 1000;
+    // Same speed on 60Hz and 144Hz screens.
+    const k = last ? Math.min((ms - last) / 16.7, 3) : 1;
+    last = ms;
     g.clearRect(0, 0, w, h);
 
-    // Light beams
-    [0.15, 0.5, 0.85].forEach((p, i) => {
-      const x = w * p;
-      const end = aim === null ? x + Math.sin(t * 0.7 + i * 2) * 90 : aim + (i - 1) * 40;
-      const fade = g.createLinearGradient(0, 0, 0, h);
-      fade.addColorStop(0, colors[i] + 'BB'); fade.addColorStop(1, colors[i] + '00');
-      g.fillStyle = fade;
-      g.beginPath(); g.moveTo(x - 4, 0); g.lineTo(x + 4, 0); g.lineTo(end + 38, h); g.lineTo(end - 38, h); g.fill();
-    });
-
-    // Equalizer at the back of the stage
-    for (let i = 0; i < 17; i++) {
-      const bar = 14 + Math.abs(Math.sin(t * 2.2 + i * 0.8)) * (34 + hype * 30);
-      g.fillStyle = colors[i % 3] + '99';
-      g.fillRect(w / 2 - 119 + i * 14, h * 0.62 - bar, 8, bar);
-    }
-
-    // Crowd with glow sticks, two rows
-    [[h - 62, 13, '#2E1668'], [h - 34, 11, '#0B0320']].forEach(([y, n, shade], row) => {
-      for (let i = 0; i < n; i++) {
-        const x = (i + 0.5) * w / n;
-        const up = y - Math.abs(Math.sin(t * (3 + hype * 3) + i * 1.3 + row)) * (4 + hype * 14);
-        const sway = Math.sin(t * 2 + i + row) * 7;
-        g.strokeStyle = colors[(i + row) % 4]; g.lineWidth = 3; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(x + 8, up + 8); g.lineTo(x + 8 + sway, up - 14); g.stroke();
-        dot(x, up, 9, shade);
-        g.fillRect(x - 11, up + 8, 22, h - up);
+    orbs.forEach((o) => {
+      if (o !== held) {
+        o.vx += (cx + o.ox * spread + Math.sin(t * .6 + o.i * 2) * 14 - o.x) * .004 * k;
+        o.vy += (cy + o.oy * .7 + Math.cos(t * .5 + o.i) * 14 - o.y) * .004 * k;
+        if (mouse) {
+          const dx = o.x - mouse.x, dy = o.y - mouse.y, d = Math.hypot(dx, dy) || 1;
+          if (d < o.r + 50) { o.vx += dx / d * .7 * k; o.vy += dy / d * .7 * k; }
+        }
+        o.vx *= .93 ** k; o.vy *= .93 ** k; o.x += o.vx * k; o.y += o.vy * k;
+        wall(o);
       }
+      g.drawImage(sprites[o.i], o.x - o.r - 2, o.y - o.r - 2, o.r * 2 + 4, o.r * 2 + 4);
     });
 
-    bits.forEach((b) => {
-      b.x += b.vx; b.y += b.vy; b.vy += 0.12; b.vx *= 0.98;
-      g.fillStyle = b.c; g.fillRect(b.x, b.y, 5, 8);
-    });
-    bits = bits.filter((b) => b.y < h);
-    hype *= 0.985;
+    // Centre tile leans toward the pointer.
+    const lean = mouse ? Math.max(-.12, Math.min(.12, (mouse.x - cx) / 1500)) : Math.sin(t * .5) * .06;
+    g.save();
+    g.translate(cx, cy + Math.sin(t * .9) * 6);
+    g.rotate(lean);
+    glass(() => g.roundRect(-72, -72, 144, 144, 34), 0, 0, 72, tints[2], g);
+    if (logo.complete && logo.naturalWidth) g.drawImage(logo, -48, -48, 96, 96);
+    g.restore();
   };
 
   const loop = (ms) => { draw(ms); frame = visible ? requestAnimationFrame(loop) : 0; };
-  const cheer = (x) => {
-    if (still) return;
-    hype = 1;
-    for (let i = 0; i < 40 && bits.length < 200; i++) {
-      bits.push({ x, y: h * 0.55, vx: (Math.random() - 0.5) * 9, vy: -2 - Math.random() * 5, c: colors[i % 4] });
-    }
+  const at = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
   resize();
-  addEventListener('resize', () => { resize(); if (still) draw(0); });
-  if (still) { stage.querySelector('button').hidden = true; draw(0); return; }
+  new ResizeObserver(() => { resize(); if (still) draw(0); }).observe(canvas);
+  logo.onload = () => { if (still) draw(0); };
+  logo.src = canvas.dataset.logo;
+  if (still) { draw(0); return; }
 
-  canvas.addEventListener('pointermove', (e) => { aim = e.offsetX; });
-  canvas.addEventListener('pointerleave', () => { aim = null; });
-  canvas.addEventListener('pointerdown', (e) => cheer(e.offsetX));
-  stage.querySelector('button').addEventListener('click', () => cheer(w / 2));
+  hero.addEventListener('pointerdown', (e) => {
+    const p = at(e);
+    held = orbs.find((o) => Math.hypot(o.x - p.x, o.y - p.y) < o.r) || null;
+    if (held && e.pointerType === 'mouse') e.preventDefault();
+    if (held) hero.setPointerCapture(e.pointerId);
+  });
+  hero.addEventListener('pointermove', (e) => {
+    mouse = at(e);
+    if (!held) return;
+    held.vx = mouse.x - held.x; held.vy = mouse.y - held.y;
+    held.x = mouse.x; held.y = mouse.y;
+    wall(held);
+  });
+  ['pointerup', 'pointercancel'].forEach((type) => hero.addEventListener(type, () => { held = null; }));
+  hero.addEventListener('pointerleave', () => { mouse = null; });
 
-  // Stop drawing once the stage is scrolled out of view.
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible && !frame) frame = requestAnimationFrame(loop);
-  }).observe(stage);
+  }).observe(canvas);
 });

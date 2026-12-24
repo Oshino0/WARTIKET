@@ -6,6 +6,8 @@
 
     {{-- Moving stage lights: the colour the glass refracts. Decorative only. --}}
     <div class="hero-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    {{-- Floating glass covers the whole hero, behind the text, so nothing gets clipped on the right --}}
+    <canvas class="glass-play" data-logo="{{ asset('images/logo-light.png') }}" aria-hidden="true"></canvas>
 
     <div class="relative grid items-center gap-10 px-6 py-12 sm:px-8 sm:py-14 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:py-16">
       <div class="min-w-0">
@@ -19,25 +21,10 @@
         <p class="mt-4 max-w-md text-base leading-relaxed text-gray-600 sm:text-lg">
           Cari acara, pilih tipe tiket, bayar, dan e-ticket langsung siap dipakai.
         </p>
-
-        <div class="mt-8 flex flex-wrap gap-2">
-          @foreach ($categories as $category)
-            <a href="{{ route('explore', ['category' => $category->slug]) }}"
-               class="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-gray-700 shadow-sm ring-1 ring-violet-100/80 transition hover:text-brand hover:ring-brand/30">
-              {{ $category->name }}
-              @if ($category->products_count)
-                <span class="ml-1 text-[10px] font-bold text-brand">{{ $category->products_count }}</span>
-              @endif
-            </a>
-          @endforeach
-        </div>
       </div>
 
-      {{-- Interactive concert stage. Same footprint as the old ticket stack, so the hero keeps its height. --}}
-      <div class="stage mx-auto w-full max-w-[340px] lg:mx-0 lg:justify-self-end">
-        <canvas role="img" aria-label="Animasi panggung konser"></canvas>
-        <button type="button" class="stage-btn">Ramaikan panggung</button>
-      </div>
+      {{-- Empty slot: marks where the logo tile floats --}}
+      <div class="glass-slot" aria-hidden="true"></div>
     </div>
   </section>
 
