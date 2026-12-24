@@ -22,7 +22,7 @@
       Tampilkan kategori di website
     </label>
 
-    <div class="flex gap-3">
+    <div class="flex gap-4">
       <button class="btn btn-primary">Simpan kategori</button>
       <a href="{{ route('admin.categories.index') }}" class="btn btn-ghost">Batal</a>
     </div>

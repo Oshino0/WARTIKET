@@ -2,7 +2,7 @@
 <html lang="id">
 <head>@include('layouts.head')</head>
 <body class="min-h-screen bg-gray-50 font-sans text-brand-ink antialiased">
-  <a href="#main" class="sr-only rounded bg-white px-3 py-2 focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">Lewati ke konten</a>
+  <a href="#main" class="sr-only rounded bg-white px-4 py-2 focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50">Lewati ke konten</a>
   @php
     $links = [
       ['admin.dashboard', 'Dashboard', 'admin/dashboard'],
@@ -28,10 +28,10 @@
           <span>JualTiket <span class="text-sm font-semibold text-gray-400">admin</span></span>
         </a>
       </div>
-      <nav class="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:overflow-visible" aria-label="Admin">
+      <nav class="flex gap-1 overflow-x-auto px-4 pb-4 md:block md:space-y-1 md:overflow-visible" aria-label="Admin">
         @foreach ($links as [$route, $label, $pattern])
           <a href="{{ route($route) }}" @if (request()->is($pattern)) aria-current="page" @endif
-             class="block whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium {{ request()->is($pattern) ? 'bg-brand-surface text-brand' : 'text-gray-600 hover:bg-gray-50' }}">{{ $label }}</a>
+             class="block whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium {{ request()->is($pattern) ? 'bg-brand-surface text-brand' : 'text-gray-600 hover:bg-gray-50' }}">{{ $label }}</a>
         @endforeach
       </nav>
       <div class="hidden space-y-2 border-t border-violet-100 p-4 text-sm md:block">

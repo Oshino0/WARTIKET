@@ -21,7 +21,7 @@
            :value="$isEditing ? $banner->sort_order : 0"
            hint="Angka lebih kecil tampil lebih dulu. Jika sama, ID banner yang lebih kecil tampil lebih dulu. Homepage menampilkan 3 banner aktif." />
 
-  <div data-banner-crop class="space-y-3">
+  <div data-banner-crop class="space-y-4">
     <p class="text-sm font-medium">Atur bagian gambar yang terlihat</p>
     <div class="relative aspect-[3/1] touch-none overflow-hidden rounded-xl border border-violet-200 bg-gray-100"
          data-crop-frame>
@@ -35,7 +35,7 @@
         Pilih gambar untuk melihat pratinjau. Geser gambar untuk memilih bagian yang tampil.
       </div>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-4 sm:grid-cols-2">
       <label class="block text-xs text-gray-600">
         Posisi horizontal
         <input type="range" name="image_position_x" min="0" max="100" step="1" value="{{ $positionX }}"

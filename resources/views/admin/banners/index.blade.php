@@ -12,7 +12,7 @@
         <div class="p-4">
           <p class="font-semibold">{{ $banner->title }}</p>
           <p class="text-xs text-gray-500">Urutan {{ $banner->sort_order }} • {{ $banner->is_active ? 'Aktif' : 'Nonaktif' }}</p>
-          <div class="mt-3 flex gap-2">
+          <div class="mt-4 flex gap-2">
             <a href="{{ route('admin.banners.edit', $banner) }}" class="btn btn-ghost !py-1">Ubah</a>
             <form action="{{ route('admin.banners.toggle', $banner) }}" method="POST">@csrf @method('PATCH')
               <button class="btn btn-ghost !py-1">{{ $banner->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>

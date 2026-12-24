@@ -1,12 +1,12 @@
 @extends('layouts.eo')
 @section('title', 'Produk')
 @section('content')
-  <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-2xl font-bold">Produk tiket</h1>
     <a href="{{ route('eo.products.create') }}" class="btn btn-primary">Tambah produk</a>
   </div>
 
-  <form method="GET" class="mt-6 flex flex-wrap gap-3" role="search">
+  <form method="GET" class="mt-6 flex flex-wrap gap-4" role="search">
     <label for="q" class="sr-only">Cari produk</label>
     <input id="q" name="q" value="{{ $search }}" placeholder="Cari nama produk" class="input max-w-xs">
     <label for="status" class="sr-only">Status</label>
@@ -25,7 +25,7 @@
       <tbody class="divide-y divide-violet-100">
         @forelse ($products as $product)
           <tr>
-            <td class="td font-medium">{{ $product->name }}@if ($product->is_featured) <span class="ml-1 rounded bg-brand-surface px-1.5 py-0.5 text-xs text-brand">Populer</span>@endif</td>
+            <td class="td font-medium">{{ $product->name }}@if ($product->is_featured) <span class="ml-1 rounded bg-brand-surface px-2 py-1 text-xs text-brand">Populer</span>@endif</td>
             <td class="td">{{ $product->category->name }}</td>
             <td class="td text-gray-500">{{ $product->start_at?->translatedFormat('d M Y, H:i') ?? '–' }}</td>
             <td class="td text-right">{{ $product->ticket_types_count }}</td>

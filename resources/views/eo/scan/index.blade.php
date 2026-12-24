@@ -15,12 +15,12 @@
       <p class="text-sm text-gray-600">Masuk hari ini: <strong id="count">{{ $todayCount }}</strong></p>
     </div>
 
-    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-100 px-3 py-2 text-xs text-gray-600">
+    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-100 px-4 py-2 text-xs text-gray-600">
       <span id="net" role="status">Memeriksa koneksi…</span>
       <span id="offline-info">Data offline: belum ada</span>
       <button type="button" id="refresh-offline" class="font-semibold text-brand hover:underline">Perbarui data offline</button>
     </div>
-    <div id="conflicts" class="mt-2 hidden rounded-xl bg-red-50 px-3 py-2 text-xs text-red-800" role="alert"></div>
+    <div id="conflicts" class="mt-2 hidden rounded-xl bg-red-50 px-4 py-2 text-xs text-red-800" role="alert"></div>
 
     <div id="panel" class="mt-4 rounded-2xl border-2 border-gray-200 bg-white p-6 text-center transition-colors" role="status" aria-live="assertive">
       <p id="title" class="text-2xl font-extrabold text-gray-400">Siap memindai</p>
@@ -35,7 +35,7 @@
 
     <div class="mt-4">
       <button type="button" id="cam-btn" class="btn btn-ghost w-full">Aktifkan kamera</button>
-      <div id="cam" class="mt-3 hidden overflow-hidden rounded-2xl bg-black"><video id="video" class="w-full" playsinline muted></video></div>
+      <div id="cam" class="mt-4 hidden overflow-hidden rounded-2xl bg-black"><video id="video" class="w-full" playsinline muted></video></div>
       <canvas id="canvas" class="hidden"></canvas>
     </div>
 
@@ -83,12 +83,12 @@
         if (t) {
           detail.classList.remove('hidden');
           detail.innerHTML = [['Pemesan', t.buyer], ['Event', t.event], ['Tiket', t.type], ['Berlaku', t.valid_for], ['Sumber', t.source]]
-            .map(function (p) { return '<div class="flex justify-between gap-3"><dt class="text-gray-500">' + p[0] + '</dt><dd class="text-right font-medium">' + esc(p[1]) + '</dd></div>'; }).join('')
+            .map(function (p) { return '<div class="flex justify-between gap-4"><dt class="text-gray-500">' + p[0] + '</dt><dd class="text-right font-medium">' + esc(p[1]) + '</dd></div>'; }).join('')
             + (t.history && t.history.length ? '<div class="pt-1 text-xs text-gray-500">' + t.history.map(esc).join(' • ') + '</div>' : '');
         } else { detail.classList.add('hidden'); detail.innerHTML = ''; }
 
         var li = document.createElement('li');
-        li.className = 'rounded-lg px-3 py-1 ' + (r.result === 'valid' ? 'bg-emerald-50 text-emerald-800' : r.result === 'wrong_day' ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-800');
+        li.className = 'rounded-lg px-4 py-1 ' + (r.result === 'valid' ? 'bg-emerald-50 text-emerald-800' : r.result === 'wrong_day' ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-800');
         li.textContent = new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'}) + ' • ' + r.title + (t ? ' • ' + t.code : '');
         log.prepend(li); while (log.children.length > 12) log.lastChild.remove();
 

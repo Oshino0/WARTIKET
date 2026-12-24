@@ -17,10 +17,9 @@ class WithdrawalService
     {
         $payments = $this->eligiblePayments($eoId)->with('order')->get();
         $eligible = round($payments->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order)), 2);
-        $available = max(0, round(EoReport::summary($eoId)['net'] - EoReport::paidOut($eoId), 2));
 
         return [
-            'amount' => min($eligible, $available),
+            'amount' => $this->available($eoId, $eligible),
             'payments' => $payments->count(),
         ];
     }
@@ -45,8 +44,7 @@ class WithdrawalService
             }
 
             $eligible = round($payments->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order)), 2);
-            $available = round(EoReport::summary($eo->id)['net'] - EoReport::paidOut($eo->id), 2);
-            $maxAmount = min($eligible, max(0, $available));
+            $maxAmount = $this->available($eo->id, $eligible);
             $amount = round((float) $beneficiary['amount'], 2);
             if ($amount <= 0 || $amount > $maxAmount) {
                 throw ValidationException::withMessages([
@@ -73,6 +71,18 @@ class WithdrawalService
 
             return $withdrawal;
         });
+    }
+
+    /**
+     * Money the platform holds for this EO: online net, minus commission owed on sales the EO
+     * collected itself (on the spot, upgrades), minus what was already paid out or requested.
+     */
+    private function available(int $eoId, float $onlineNet): float
+    {
+        $offlineCommission = EoReport::summary($eoId)['commission']
+            - EoReport::summary($eoId, null, null, 'online')['commission'];
+
+        return max(0, round($onlineNet - $offlineCommission - EoReport::paidOut($eoId), 2));
     }
 
     private function eligiblePayments(int $eoId)

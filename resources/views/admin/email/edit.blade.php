@@ -6,12 +6,12 @@
 
   <div class="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
     <div>
-      <form action="{{ route('admin.email.update') }}" method="POST" enctype="multipart/form-data" class="space-y-5 rounded-2xl border border-violet-100 bg-white p-6">
+      <form action="{{ route('admin.email.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6 rounded-2xl border border-violet-100 bg-white p-6">
         @csrf @method('PUT')
 
         @include('admin.email._text-fields')
 
-        <fieldset class="space-y-4 border-t border-violet-100 pt-5">
+        <fieldset class="space-y-4 border-t border-violet-100 pt-6">
           <legend class="text-sm font-bold">Gambar latar tiket</legend>
 
           @if ($template['qr_background'])
@@ -29,7 +29,7 @@
                    hint="JPG, PNG, atau WebP. Minimal 300×300 px, maksimal 3 MB. Gambar dipotong mengikuti bentuk tiket dan digelapkan otomatis agar tulisan terbaca." />
         </fieldset>
 
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-wrap gap-4">
           <button class="btn btn-primary">Simpan pengaturan</button>
         </div>
       </form>

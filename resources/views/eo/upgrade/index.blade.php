@@ -14,7 +14,7 @@
       <ul class="mt-6 divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white">
         @forelse ($tickets as $t)
           @php $item = $t->orderItem; $blocker = $blockers[$t->id]; @endphp
-          <li class="flex items-center justify-between gap-3 p-4">
+          <li class="flex items-center justify-between gap-4 p-4">
             <div class="min-w-0">
               <p class="font-mono text-sm font-medium">{{ $t->ticket_code }}</p>
               <p class="text-sm">{{ $item->ticket_type_name_snapshot }} • {{ \App\Support\Money::rp($paidValues[$t->id]) }}</p>

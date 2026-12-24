@@ -17,7 +17,7 @@
       <input type="checkbox" name="is_active" value="1" class="rounded border-gray-300 text-brand focus:ring-brand" @checked(old('is_active', $eo->is_active))>
       Akun aktif
     </label>
-    <div class="flex gap-3">
+    <div class="flex gap-4">
       <button class="btn btn-primary">Simpan</button>
       <a href="{{ route('admin.eo-accounts.index') }}" class="btn btn-ghost">Batal</a>
     </div>
@@ -26,7 +26,7 @@
   @if ($eo->exists)
     <section class="mt-8 max-w-xl">
       <h2 class="text-lg font-bold">Catat pencairan dana</h2>
-      <form action="{{ route('admin.eo-accounts.payouts.store', $eo) }}" method="POST" class="mt-3 space-y-4 rounded-2xl border border-violet-100 bg-white p-6">
+      <form action="{{ route('admin.eo-accounts.payouts.store', $eo) }}" method="POST" class="mt-4 space-y-4 rounded-2xl border border-violet-100 bg-white p-6">
         @csrf
         <x-field label="Jumlah (Rp)" name="amount" type="number" step="1" min="1" required />
         <x-field label="Tanggal transfer" name="paid_at" type="date" :value="now()->format('Y-m-d')" required />

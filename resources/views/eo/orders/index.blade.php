@@ -1,12 +1,12 @@
 @extends('layouts.eo')
 @section('title', 'Pesanan')
 @section('content')
-  <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-2xl font-bold">Pesanan</h1>
     <a href="{{ route('eo.orders.export', request()->query()) }}" class="btn btn-ghost">Ekspor CSV</a>
   </div>
 
-  <form method="GET" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6" role="search">
+  <form method="GET" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6" role="search">
     <input name="q" value="{{ request('q') }}" placeholder="Nomor, nama, email, telepon" aria-label="Cari pesanan" class="input lg:col-span-2">
     <select name="product_id" class="input" aria-label="Event">
       <option value="">Semua event</option>
@@ -51,7 +51,7 @@
               </div>
             </td>
             <td class="td text-right">{{ \App\Support\Money::rp($order->total) }}</td>
-            <td class="td"><span class="rounded-full px-2 py-0.5 text-xs {{ $order->source === 'ots' ? 'bg-amber-50 text-amber-800' : 'bg-brand-surface text-brand' }}">{{ ['ots' => 'OTS', 'upgrade' => 'Upgrade'][$order->source] ?? 'Online' }}</span></td>
+            <td class="td"><span class="rounded-full px-2 py-1 text-xs {{ $order->source === 'ots' ? 'bg-amber-50 text-amber-800' : 'bg-brand-surface text-brand' }}">{{ ['ots' => 'OTS', 'upgrade' => 'Upgrade'][$order->source] ?? 'Online' }}</span></td>
             <td class="td text-gray-500">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</td>
             <td class="td"><x-status-badge :order="$order" /></td>
             <td class="td text-right"><a href="{{ route('eo.orders.show', $order) }}" class="btn btn-ghost !py-1">Detail</a></td>

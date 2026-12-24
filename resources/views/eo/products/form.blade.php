@@ -10,7 +10,7 @@
     $dt = fn ($d) => $d?->format('Y-m-d\TH:i');
   @endphp
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-2xl font-bold">{{ $product->exists ? $product->name : 'Tambah produk' }}</h1>
   </div>
 
@@ -66,7 +66,7 @@
     <section>
       <h2 class="font-bold">Atribut tambahan</h2>
       <p class="mt-1 text-sm text-gray-500">Isi sesuai jenis produk, misalnya "Nama artis", "Tribun", "Studio", atau "Pembicara". Tampil di halaman detail.</p>
-      <div id="meta-rows" class="mt-3 space-y-2">
+      <div id="meta-rows" class="mt-4 space-y-2">
         @foreach ($rows as [$k, $v])
           <div class="flex gap-2">
             <input name="meta_keys[]" value="{{ $k }}" placeholder="Nama atribut" class="input" aria-label="Nama atribut">
@@ -75,7 +75,7 @@
           </div>
         @endforeach
       </div>
-      <button type="button" id="add-meta" class="btn btn-ghost mt-3">Tambah atribut</button>
+      <button type="button" id="add-meta" class="btn btn-ghost mt-4">Tambah atribut</button>
     </section>
 
     <section class="space-y-4">
@@ -100,7 +100,7 @@
       </label>
     </section>
 
-    <div class="flex gap-3">
+    <div class="flex gap-4">
       <button class="btn btn-primary">{{ $product->exists ? 'Simpan perubahan' : 'Simpan sebagai draft' }}</button>
       <a href="{{ route('eo.products.index') }}" class="btn btn-ghost">Kembali</a>
     </div>
@@ -110,7 +110,7 @@
     <section class="mt-10 max-w-5xl">
       <h2 class="text-lg font-bold">Tipe tiket</h2>
 
-      <div class="mt-3 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+      <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
         <table class="w-full min-w-[44rem]">
           <thead class="bg-brand-surface"><tr>
             <th class="th">Tipe</th><th class="th text-right">Harga</th><th class="th text-right">Terjual / dicadangkan / kuota</th>
@@ -129,7 +129,7 @@
                 <td class="td text-gray-500">
                   {{ $type->sale_start?->translatedFormat('d M Y H:i') ?? 'Langsung' }} → {{ $type->sale_end?->translatedFormat('d M Y H:i') ?? 'Tanpa batas' }}
                 </td>
-                <td class="td">{{ $type->status === 'active' ? 'Aktif' : 'Nonaktif' }}@if ($type->is_sold_out) <span class="ml-1 rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">Habis</span>@endif</td>
+                <td class="td">{{ $type->status === 'active' ? 'Aktif' : 'Nonaktif' }}@if ($type->is_sold_out) <span class="ml-1 rounded-full bg-red-50 px-2 py-1 text-xs text-red-700">Habis</span>@endif</td>
                 <td class="td">
                   <div class="flex justify-end gap-2">
                     <form action="{{ route('eo.ticket-types.sold-out', $type) }}" method="POST">

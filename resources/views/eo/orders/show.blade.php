@@ -12,20 +12,20 @@
       <x-status-badge :order="$order" />
     </div>
 
-    <section class="mt-6 rounded-2xl border border-violet-100 bg-white p-5">
+    <section class="mt-6 rounded-2xl border border-violet-100 bg-white p-6">
       <h2 class="font-bold">Data pembeli</h2>
-      <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+      <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
         <div><dt class="text-gray-500">Nama</dt><dd class="font-medium">{{ $order->buyer_name ?? $order->user?->name }}</dd></div>
         <div><dt class="text-gray-500">Email</dt><dd class="font-medium">{{ $order->buyer_email ?? $order->user?->email }}</dd></div>
         <div><dt class="text-gray-500">WhatsApp</dt><dd class="font-medium">{{ $order->buyer_phone ?? $order->user?->phone ?? '—' }}</dd></div>
       </dl>
     </section>
 
-    <section class="mt-5 overflow-hidden rounded-2xl border border-violet-100 bg-white">
-      <h2 class="px-5 pt-5 font-bold">Detail tiket</h2>
-      <div class="mt-3 divide-y divide-violet-100">
+    <section class="mt-6 overflow-hidden rounded-2xl border border-violet-100 bg-white">
+      <h2 class="px-6 pt-6 font-bold">Detail tiket</h2>
+      <div class="mt-4 divide-y divide-violet-100">
         @foreach ($order->items as $item)
-          <div class="flex flex-wrap justify-between gap-3 px-5 py-4">
+          <div class="flex flex-wrap justify-between gap-4 px-6 py-4">
             <div>
               <p class="font-semibold">{{ $item->product_name_snapshot }}</p>
               <p class="text-sm text-gray-500">{{ $item->ticket_type_name_snapshot }} × {{ $item->quantity }}</p>
@@ -35,7 +35,7 @@
           </div>
         @endforeach
       </div>
-      <div class="flex justify-between border-t border-violet-100 px-5 py-4 font-bold">
+      <div class="flex justify-between border-t border-violet-100 px-6 py-4 font-bold">
         <span>Total</span>
         <span>{{ \App\Support\Money::rp($order->total) }}</span>
       </div>
@@ -43,12 +43,12 @@
 
     @php $hasTickets = $order->items->flatMap->tickets->isNotEmpty(); @endphp
     @if ($hasTickets)
-      <section class="mt-5 overflow-hidden rounded-2xl border border-violet-100 bg-white">
-        <h2 class="px-5 pt-5 font-bold">Barcode &amp; status check-in</h2>
-        <div class="mt-3 divide-y divide-violet-100 text-sm">
+      <section class="mt-6 overflow-hidden rounded-2xl border border-violet-100 bg-white">
+        <h2 class="px-6 pt-6 font-bold">Barcode &amp; status check-in</h2>
+        <div class="mt-4 divide-y divide-violet-100 text-sm">
           @foreach ($order->items as $item)
             @foreach ($item->tickets as $ticket)
-              <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
                 <div>
                   <p class="font-mono font-medium">{{ $ticket->ticket_code }}</p>
                   @if ($ticket->upgradedFrom)<p class="text-xs text-violet-700">Hasil upgrade dari {{ $ticket->upgradedFrom->ticket_code }}</p>@endif
@@ -57,9 +57,9 @@
                 </div>
                 <div class="flex flex-wrap justify-end gap-1">
                   @forelse ($ticket->checkins->sortBy('checkin_date') as $c)
-                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800">Check-in {{ $c->checkin_date->translatedFormat('d M') }}, {{ $c->checked_in_at->format('H:i') }}</span>
+                    <span class="rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-800">Check-in {{ $c->checkin_date->translatedFormat('d M') }}, {{ $c->checked_in_at->format('H:i') }}</span>
                   @empty
-                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ $ticket->status === 'valid' ? 'Belum check-in' : ucfirst($ticket->status) }}</span>
+                    <span class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600">{{ $ticket->status === 'valid' ? 'Belum check-in' : ucfirst($ticket->status) }}</span>
                   @endforelse
                 </div>
               </div>

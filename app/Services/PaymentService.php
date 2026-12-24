@@ -212,6 +212,11 @@ class PaymentService
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
             // Business rule 9: a payment is never processed twice. Late "pending/failed" repeats are ignored too.
+            // A repeated gateway notification must never revive a refunded payment.
+            if ($payment->status === Payment::REFUNDED) {
+                return 'duplicate';
+            }
+
             if ($payment->status === Payment::PAID) {
                 if ($order->status === Order::PAID) {
                     DB::afterCommit(fn () => event(new OrderPaid($order)));

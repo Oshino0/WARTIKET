@@ -28,6 +28,6 @@
       </label>
       @error('is_active')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
     @endunless
-    <div class="flex gap-3"><button class="btn btn-primary">Simpan</button><a href="{{ route('admin.accounts.index') }}" class="btn btn-ghost">Batal</a></div>
+    <div class="flex gap-4"><button class="btn btn-primary">Simpan</button><a href="{{ route('admin.accounts.index') }}" class="btn btn-ghost">Batal</a></div>
   </form>
 @endsection

@@ -38,7 +38,7 @@
                   <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Catatan (opsional)">
                   <button class="btn btn-primary" type="submit">Setujui</button>
                 </form>
-                <form action="{{ route('admin.withdrawals.reject', $withdrawal) }}" method="POST" class="mt-3 space-y-2">
+                <form action="{{ route('admin.withdrawals.reject', $withdrawal) }}" method="POST" class="mt-4 space-y-2">
                   @csrf
                   <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Alasan penolakan" required>
                   <button class="btn btn-ghost text-red-700" type="submit">Tolak</button>
@@ -56,7 +56,7 @@
                   <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Hasil verifikasi payout lama" required>
                   <button class="btn btn-primary" type="submit">Tandai sudah dibayar</button>
                 </form>
-                <form action="{{ route('admin.withdrawals.reject', $withdrawal) }}" method="POST" class="mt-3 space-y-2">
+                <form action="{{ route('admin.withdrawals.reject', $withdrawal) }}" method="POST" class="mt-4 space-y-2">
                   @csrf
                   <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Alasan pelepasan saldo" required>
                   <button class="btn btn-ghost text-red-700" type="submit">Tandai gagal</button>

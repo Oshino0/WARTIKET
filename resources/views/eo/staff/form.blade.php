@@ -15,6 +15,6 @@
       <input type="checkbox" name="is_active" value="1" class="rounded border-gray-300 text-brand focus:ring-brand" @checked(old('is_active', $staff->is_active))>
       Akun aktif
     </label>
-    <div class="flex gap-3"><button class="btn btn-primary">Simpan</button><a href="{{ route('eo.staff.index') }}" class="btn btn-ghost">Batal</a></div>
+    <div class="flex gap-4"><button class="btn btn-primary">Simpan</button><a href="{{ route('eo.staff.index') }}" class="btn btn-ghost">Batal</a></div>
   </form>
 @endsection

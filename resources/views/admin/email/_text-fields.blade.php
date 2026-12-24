@@ -15,10 +15,10 @@
   @error('footer')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
 </div>
 
-<p class="rounded-xl bg-brand-surface px-4 py-3 text-xs text-gray-600">
+<p class="rounded-xl bg-brand-surface px-4 py-4 text-xs text-gray-600">
   Kata pengganti yang bisa dipakai di subjek, judul, sapaan, pesan, dan catatan:
   @foreach ($placeholders as $code => $label)
-    <code class="rounded bg-white px-1.5 py-0.5 font-semibold text-brand">{{ $code }}</code> {{ $label }}@if (! $loop->last), @endif
+    <code class="rounded bg-white px-2 py-1 font-semibold text-brand">{{ $code }}</code> {{ $label }}@if (! $loop->last), @endif
   @endforeach
 </p>
 
@@ -28,7 +28,7 @@
 <div>
   <label for="accent_color" class="mb-1 block text-sm font-medium">Warna tiket dan judul email</label>
   <input id="accent_color" name="accent_color" type="color" value="{{ old('accent_color', $template['accent_color']) }}"
-         class="h-10 w-20 cursor-pointer rounded-lg border border-gray-300 bg-white p-1">
+         class="h-12 w-24 cursor-pointer rounded-lg border border-gray-300 bg-white p-1">
   @error('accent_color')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
 </div>
 

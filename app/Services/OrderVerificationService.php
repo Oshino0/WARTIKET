@@ -38,7 +38,7 @@ class OrderVerificationService
                 for ($i = $existing; $i < $item->quantity; $i++) {
                     do {
                         $sequence++;
-                        $ticketCode = $lockedOrder->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
+                        $ticketCode = $lockedOrder->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT).'-'.Str::upper(Str::random(6));
                     } while (Ticket::where('ticket_code', $ticketCode)->exists());
 
                     Ticket::create([

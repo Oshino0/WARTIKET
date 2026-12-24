@@ -3,7 +3,7 @@
 @section('content')
   <h1 class="text-2xl font-bold">Pesanan</h1>
 
-  <form method="GET" class="mt-6 flex flex-wrap gap-3" role="search">
+  <form method="GET" class="mt-6 flex flex-wrap gap-4" role="search">
     <label for="q" class="sr-only">Cari pesanan</label>
     <input id="q" name="q" value="{{ $search }}" placeholder="Nomor pesanan, nama, atau email" class="input max-w-xs">
     <label for="status" class="sr-only">Status</label>

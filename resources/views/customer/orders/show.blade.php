@@ -9,24 +9,24 @@
   <div class="mx-auto max-w-2xl">
     <a href="{{ route('orders.index') }}" class="text-sm font-semibold text-brand">← Semua pesanan</a>
 
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-2xl font-bold">{{ $order->order_number }}</h1>
       <x-status-badge :order="$order" />
     </div>
     <p class="mt-1 text-sm text-gray-500">Dibuat {{ $order->created_at->translatedFormat('d F Y, H:i') }}</p>
 
     @if ($order->status === 'paid')
-      <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+      <div class="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
         Pembayaran diterima. @if ($paidPayment?->payment_method) Metode: <strong>{{ $paidPayment->payment_method }}</strong>. @endif
         E-ticket akan muncul di halaman ini.
       </div>
     @elseif ($checking)
-      <div role="status" class="mt-5 rounded-2xl border border-violet-200 bg-brand-surface p-4 text-sm text-brand">
+      <div role="status" class="mt-6 rounded-2xl border border-violet-200 bg-brand-surface p-4 text-sm text-brand">
         Kami sedang memastikan pembayaranmu. Halaman ini diperbarui otomatis, biasanya hanya beberapa detik.
       </div>
       <script>setTimeout(function () { location.reload(); }, 8000);</script>
     @elseif ($order->isPending())
-      <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+      <div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         Tiketmu dicadangkan sampai <strong>{{ $order->expires_at->translatedFormat('d F Y, H:i') }}</strong>.
         Setelah itu pesanan dibatalkan otomatis dan tiket dikembalikan ke penjualan.
       </div>
@@ -56,7 +56,7 @@
     </div>
 
     @if ($order->isPending())
-      <div class="mt-6 flex flex-wrap gap-3">
+      <div class="mt-6 flex flex-wrap gap-4">
         <form action="{{ route('orders.pay', $order->order_number) }}" method="POST" data-snap-pay>
           @csrf
           <button class="btn btn-primary">Bayar sekarang</button>

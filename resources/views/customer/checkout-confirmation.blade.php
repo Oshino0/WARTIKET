@@ -5,10 +5,10 @@
     <div class="rounded-2xl border border-violet-100 bg-white p-6 sm:p-8">
       <p class="text-sm font-semibold uppercase tracking-wide text-brand">Pesanan diterima</p>
       @if (session('status'))
-        <p role="status" class="mt-4 rounded-lg bg-violet-50 p-3 text-sm text-brand">{{ session('status') }}</p>
+        <p role="status" class="mt-4 rounded-lg bg-violet-50 p-4 text-sm text-brand">{{ session('status') }}</p>
       @endif
       @if ($errors->has('order'))
-        <p role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first('order') }}</p>
+        <p role="alert" class="mt-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">{{ $errors->first('order') }}</p>
       @endif
       <h1 class="mt-2 text-2xl font-extrabold">
         @if ($order->status === \App\Models\Order::SENT) E-tiket sudah dikirim
@@ -20,20 +20,20 @@
         @endif
       </h1>
       @if ($order->status === \App\Models\Order::SENT)
-        <p class="mt-3 text-gray-600">
+        <p class="mt-4 text-gray-600">
           Pesananmu sudah dikonfirmasi. E-tiket telah dikirim ke <strong>{{ $order->buyer_email }}</strong>.
         </p>
       @elseif ($order->status === \App\Models\Order::PAID)
-        <p class="mt-3 text-gray-600">
+        <p class="mt-4 text-gray-600">
           Pembayaran diterima. E-tiket sedang disiapkan untuk dikirim ke <strong>{{ $order->buyer_email }}</strong>.
         </p>
       @elseif ($order->status === \App\Models\Order::PENDING)
-        <p class="mt-3 text-gray-600">
+        <p class="mt-4 text-gray-600">
           Selesaikan pembayaran sebelum {{ $order->expires_at?->translatedFormat('d M Y, H:i') }} agar tiket tetap dipesan.
           E-tiket akan dikirim ke <strong>{{ $order->buyer_email }}</strong> setelah pembayaran berhasil.
         </p>
       @else
-        <p class="mt-3 text-gray-600">Pesanan ini sudah tidak dapat dibayar. Hubungi Support jika pembayaran sudah dilakukan.</p>
+        <p class="mt-4 text-gray-600">Pesanan ini sudah tidak dapat dibayar. Hubungi Support jika pembayaran sudah dilakukan.</p>
       @endif
       <p class="mt-2 text-sm text-gray-500">Simpan nomor pesanan ini untuk referensi.</p>
       <p class="mt-4 rounded-xl bg-brand-surface p-4 text-lg font-bold text-brand">{{ $order->order_number }}</p>

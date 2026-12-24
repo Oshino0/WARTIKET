@@ -1,11 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Jelajahi tiket')
 @section('content')
-  <div class="rounded-2xl bg-white/80 px-5 py-6 ring-1 ring-violet-100/80 sm:px-7">
+  <div class="rounded-2xl bg-white/80 px-6 py-6 ring-1 ring-violet-100/80 sm:px-8">
     <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Jelajahi tiket</h1>
     <p class="mt-1 text-sm text-gray-500">Temukan acara yang cocok buat kamu.</p>
 
-    <form action="{{ route('explore') }}" method="GET" aria-label="Filter tiket" class="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-end">
+    <form action="{{ route('explore') }}" method="GET" aria-label="Filter tiket" class="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-end">
       @if ($search !== '') <input type="hidden" name="q" value="{{ $search }}"> @endif
       <div class="w-full sm:max-w-xs">
         <label for="category" class="mb-1 block text-sm font-medium text-gray-700">Kategori acara</label>
@@ -28,7 +28,7 @@
       Tidak ada tiket yang cocok. Coba kata kunci lain di pencarian atas atau pilih kategori lain.
     </p>
   @else
-    <div class="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
       @foreach ($products as $product) <x-product-card :product="$product" /> @endforeach
     </div>
     <div class="mt-8">{{ $products->links() }}</div>

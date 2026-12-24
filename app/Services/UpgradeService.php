@@ -169,7 +169,7 @@ class UpgradeService
             $new = Ticket::create([
                 'order_item_id' => $item->id,
                 'upgraded_from_id' => $old->id,
-                'ticket_code' => $order->order_number.'-001',
+                'ticket_code' => $order->order_number.'-001-'.Str::upper(Str::random(6)),
                 'qr_token' => Str::random(48),
             ]);
 

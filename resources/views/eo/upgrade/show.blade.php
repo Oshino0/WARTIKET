@@ -6,7 +6,7 @@
     <a href="{{ route('eo.upgrade.index') }}" class="text-sm text-gray-500 hover:text-brand">← Cari tiket lain</a>
     <h1 class="mt-2 text-2xl font-bold">Upgrade Tiket</h1>
 
-    <section class="mt-4 rounded-2xl border border-violet-100 bg-white p-5 text-sm">
+    <section class="mt-4 rounded-2xl border border-violet-100 bg-white p-6 text-sm">
       <p class="text-xs uppercase tracking-wide text-gray-400">Tiket saat ini</p>
       <p class="mt-1 text-lg font-bold">{{ $item->ticket_type_name_snapshot }} • {{ \App\Support\Money::rp($paid) }}</p>
       <p class="text-gray-600">{{ $item->product_name_snapshot }} • {{ $item->order->buyer_name ?? $item->order->user?->name }}</p>
@@ -16,12 +16,12 @@
       @endif
     </section>
 
-    @error('target')<p class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>@enderror
+    @error('target')<p class="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{{ $message }}</p>@enderror
 
     @if ($blocker)
-      <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $blocker }}</p>
+      <p class="mt-4 rounded-xl bg-red-50 px-4 py-4 text-sm text-red-700">{{ $blocker }}</p>
     @elseif ($targets->isEmpty())
-      <p class="mt-4 rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">Tidak ada tiket yang lebih tinggi dan masih tersedia untuk hari ini.</p>
+      <p class="mt-4 rounded-xl bg-gray-100 px-4 py-4 text-sm text-gray-600">Tidak ada tiket yang lebih tinggi dan masih tersedia untuk hari ini.</p>
     @else
       <form action="{{ route('eo.upgrade.store', $ticket) }}" method="POST" id="up" class="mt-4 space-y-4">
         @csrf
@@ -29,12 +29,12 @@
           <legend class="mb-1 font-semibold">Upgrade ke</legend>
           @foreach ($targets as $t)
             @php $diff = (float) $t->price - $paid; @endphp
-            <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-violet-100 bg-white p-4 has-[:checked]:border-brand has-[:checked]:bg-brand-surface">
+            <label class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-violet-100 bg-white p-4 has-[:checked]:border-brand has-[:checked]:bg-brand-surface">
               <span>
                 <span class="block font-semibold">{{ $t->name }}</span>
                 <span class="block text-xs text-gray-500">{{ \App\Support\Money::rp($t->price) }} • sisa {{ $t->available() }}</span>
               </span>
-              <span class="flex items-center gap-3">
+              <span class="flex items-center gap-4">
                 <span class="text-right text-sm font-bold text-brand">+ {{ \App\Support\Money::rp($diff) }}</span>
                 <input type="radio" name="target_type_id" value="{{ $t->id }}" data-diff="{{ $diff }}" class="text-brand focus:ring-brand" @checked((int) old('target_type_id') === $t->id) required>
               </span>
@@ -45,7 +45,7 @@
 
         <fieldset>
           <legend class="mb-1 text-sm font-medium">Pembayaran selisih</legend>
-          <div class="flex flex-wrap gap-3 text-sm">
+          <div class="flex flex-wrap gap-4 text-sm">
             @foreach ($methods as $k => $l)
               <label class="flex items-center gap-1"><input type="radio" name="payment_method" value="{{ $k }}" @checked(old('payment_method', 'cash') === $k) class="text-brand focus:ring-brand"> {{ $l }}</label>
             @endforeach

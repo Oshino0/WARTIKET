@@ -138,14 +138,14 @@ body section.glass-hero{-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* Floating glass (drawn by glass.js). No box and no live blur, so it blends in without flicker */
 .glass-play{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.glass-slot{height:220px}
+.glass-slot{height:160px}
 body section.glass-hero{touch-action:pan-y}
-@media (min-width:1024px){.glass-slot{height:240px}}
+@media (min-width:1024px){.glass-slot{height:192px}}
 /* Compact banner: height comes from the content only */
-body section.glass-hero>div.relative{padding-top:28px;padding-bottom:28px;row-gap:12px}
+body section.glass-hero>div.relative{padding-top:24px;padding-bottom:24px;row-gap:16px}
 
 /* Logo: the mark is dark purple, so it needs a solid white tile on the night theme */
-.logo-tile{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:36px;height:36px;
+.logo-tile{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:40px;height:40px;
   border-radius:12px;background:#fff;box-shadow:0 0 0 3px rgba(167,139,250,.35)}
 .logo-tile img{width:32px;height:32px;object-fit:contain}
 
@@ -160,8 +160,8 @@ html body.night{color:#F5F3FF;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,
   --shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -18px rgba(0,0,0,.65)}
 body.night::before{background:
   radial-gradient(36% 32% at 12% 16%,rgba(139,92,246,.6),transparent 70%),
-  radial-gradient(30% 28% at 90% 14%,rgba(217,70,239,.42),transparent 70%),
-  radial-gradient(38% 34% at 80% 86%,rgba(34,211,238,.3),transparent 70%),
+  radial-gradient(30% 28% at 90% 14%,rgba(217,70,239,.24),transparent 70%),
+  radial-gradient(38% 34% at 80% 86%,rgba(34,211,238,.16),transparent 70%),
   radial-gradient(34% 32% at 8% 90%,rgba(109,40,217,.55),transparent 70%)}
 
 /* Header and footer */
@@ -221,8 +221,8 @@ body.night section.glass-hero.bg-gradient-to-br{background:rgba(255,255,255,.06)
 
 /* Logo: the light version needs no white box */
 .logo-tile{background:none;box-shadow:none}
-.logo-tile img{width:36px;height:36px}
-.logo-tile-sm img{width:30px;height:30px}
+.logo-tile img{width:40px;height:40px}
+.logo-tile-sm img{width:32px;height:32px}
 
 /* Smoothness: live blur over moving layers is what lags and flickers.
    The night pages keep the glass look with tints and light edges instead. */
@@ -234,10 +234,10 @@ body.night header.sticky{background:rgba(20,8,51,.92)}
 @supports (appearance:base-select){
   body.night select,body.night select::picker(select){appearance:base-select}
   body.night select{display:flex;align-items:center;justify-content:space-between}
-  body.night select::picker(select){margin-top:6px;padding:6px;border-radius:16px;border:1px solid rgba(255,255,255,.22);
+  body.night select::picker(select){margin-top:8px;padding:8px;border-radius:16px;border:1px solid rgba(255,255,255,.22);
     background:linear-gradient(160deg,rgba(76,42,150,.97),rgba(34,16,82,.97));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 48px -16px rgba(0,0,0,.7)}
-  body.night select option{padding:9px 12px;border-radius:10px;background:transparent;color:#fff}
+  body.night select option{min-height:44px;padding:8px 16px;border-radius:8px;background:transparent;color:#fff}
   body.night select option:hover,body.night select option:focus{background:rgba(255,255,255,.14)}
   body.night select option:checked{background:rgba(103,232,249,.2)}
 }

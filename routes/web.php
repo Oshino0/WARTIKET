@@ -110,6 +110,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/resend', [Admin\OrderController::class, 'resend'])->name('orders.resend');
+    Route::post('orders/{order}/refund', [Admin\OrderController::class, 'refund'])->name('orders.refund');
 
     Route::get('products/{product}/email', [Admin\ProductEmailController::class, 'edit'])->name('products.email.edit');
     Route::put('products/{product}/email', [Admin\ProductEmailController::class, 'update'])->name('products.email.update');

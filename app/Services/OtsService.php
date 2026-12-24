@@ -118,7 +118,7 @@ class OtsService
                     $sequence++;
                     $tickets[] = [Ticket::create([
                         'order_item_id' => $item->id,
-                        'ticket_code' => $order->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT),
+                        'ticket_code' => $order->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT).'-'.Str::upper(Str::random(6)),
                         'qr_token' => Str::random(48),
                     ]), $type];
                 }

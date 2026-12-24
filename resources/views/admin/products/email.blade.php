@@ -10,12 +10,12 @@
 
   <div class="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
     <div>
-      <form action="{{ route('admin.products.email.update', $product) }}" method="POST" enctype="multipart/form-data" class="space-y-5 rounded-2xl border border-violet-100 bg-white p-6">
+      <form action="{{ route('admin.products.email.update', $product) }}" method="POST" enctype="multipart/form-data" class="space-y-6 rounded-2xl border border-violet-100 bg-white p-6">
         @csrf @method('PUT')
 
-        <label class="flex items-start gap-3 rounded-xl border border-violet-200 bg-brand-surface p-4 text-sm">
+        <label class="flex items-start gap-4 rounded-xl border border-violet-200 bg-brand-surface p-4 text-sm">
           <input type="hidden" name="enabled" value="0">
-          <input type="checkbox" name="enabled" value="1" class="mt-0.5 rounded border-gray-300 text-brand focus:ring-brand" @checked(old('enabled', $enabled))>
+          <input type="checkbox" name="enabled" value="1" class="mt-1 rounded border-gray-300 text-brand focus:ring-brand" @checked(old('enabled', $enabled))>
           <span>
             <strong>Pakai pengaturan khusus untuk acara ini</strong><br>
             <span class="text-gray-600">Jika tidak dicentang, tiket acara ini memakai pengaturan email umum. Isian di bawah tetap disimpan.</span>
@@ -24,20 +24,20 @@
 
         @include('admin.email._text-fields')
 
-        <fieldset class="space-y-3 border-t border-violet-100 pt-5">
+        <fieldset class="space-y-4 border-t border-violet-100 pt-6">
           <legend class="text-sm font-bold">Gambar latar tiket</legend>
 
           @php $currentMode = old('qr_background_mode', $mode); @endphp
           <label class="flex items-start gap-2 text-sm">
-            <input type="radio" name="qr_background_mode" value="global" class="mt-0.5 border-gray-300 text-brand focus:ring-brand" @checked($currentMode === 'global')>
+            <input type="radio" name="qr_background_mode" value="global" class="mt-1 border-gray-300 text-brand focus:ring-brand" @checked($currentMode === 'global')>
             <span>Pakai latar dari pengaturan umum @unless ($globalBackground) <span class="text-gray-500">(saat ini belum ada, QR polos)</span> @endunless</span>
           </label>
           <label class="flex items-start gap-2 text-sm">
-            <input type="radio" name="qr_background_mode" value="custom" class="mt-0.5 border-gray-300 text-brand focus:ring-brand" @checked($currentMode === 'custom')>
+            <input type="radio" name="qr_background_mode" value="custom" class="mt-1 border-gray-300 text-brand focus:ring-brand" @checked($currentMode === 'custom')>
             <span>Pakai gambar latar khusus acara ini</span>
           </label>
           <label class="flex items-start gap-2 text-sm">
-            <input type="radio" name="qr_background_mode" value="none" class="mt-0.5 border-gray-300 text-brand focus:ring-brand" @checked($currentMode === 'none')>
+            <input type="radio" name="qr_background_mode" value="none" class="mt-1 border-gray-300 text-brand focus:ring-brand" @checked($currentMode === 'none')>
             <span>Tanpa latar (QR polos)</span>
           </label>
           @error('qr_background_mode')<p class="text-sm text-red-600">{{ $message }}</p>@enderror

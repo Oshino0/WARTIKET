@@ -9,10 +9,10 @@
       <a href="{{ route('explore') }}" class="btn btn-primary mt-4">Cari tiket</a>
     </div>
   @else
-    <ul class="mt-6 space-y-3">
+    <ul class="mt-6 space-y-4">
       @foreach ($orders as $order)
         <li>
-          <a href="{{ route('orders.show', $order->order_number) }}" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-100 p-4 hover:border-brand-accent">
+          <a href="{{ route('orders.show', $order->order_number) }}" class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-100 p-4 hover:border-brand-accent">
             <div>
               <p class="font-semibold">{{ $order->order_number }}</p>
               <p class="text-sm text-gray-500">

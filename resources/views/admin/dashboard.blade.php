@@ -21,7 +21,7 @@
   </dl>
 
   <h2 class="mt-10 text-lg font-bold">Pesanan terbaru</h2>
-  <div class="mt-3 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
     <table class="w-full min-w-[32rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Pesanan</th><th class="th">Pembeli</th><th class="th text-right">Total</th><th class="th">Status</th></tr></thead>
       <tbody class="divide-y divide-violet-100">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderVerificationService;
+use App\Services\RefundService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -46,5 +47,13 @@ class OrderController extends Controller
         $verification->resend($order);
 
         return redirect()->route('admin.orders.show', $order)->with('status', 'E-tiket berhasil dikirim ulang.');
+    }
+
+    public function refund(Order $order, RefundService $refunds): RedirectResponse
+    {
+        $refunds->refund($order);
+
+        return redirect()->route('admin.orders.show', $order)
+            ->with('status', 'Refund dicatat dan tiket dibatalkan. Transfer dananya ke pembeli, lalu cek permintaan withdraw EO yang masih menunggu.');
     }
 }

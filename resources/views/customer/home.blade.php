@@ -9,16 +9,16 @@
     {{-- Floating glass covers the whole hero, behind the text, so nothing gets clipped on the right --}}
     <canvas class="glass-play" data-logo="{{ asset('images/logo-light.png') }}" aria-hidden="true"></canvas>
 
-    <div class="relative grid items-center gap-10 px-6 py-12 sm:px-8 sm:py-14 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:py-16">
+    <div class="relative grid items-center gap-10 px-6 py-8 sm:px-8 lg:grid-cols-2 lg:px-12">
       <div class="min-w-0">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-brand ring-1 ring-violet-100">
-          <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1 text-xs font-semibold text-brand ring-1 ring-violet-100">
+          <span class="h-2 w-1.5 rounded-full bg-brand"></span>
           Platform tiket modern
         </span>
-        <h1 class="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight text-brand-ink sm:text-5xl lg:text-[3.25rem]">
+        <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-brand-ink sm:text-4xl">
           Semua tiket,<br>satu tempat.
         </h1>
-        <p class="mt-4 max-w-md text-base leading-relaxed text-gray-600 sm:text-lg">
+        <p class="mt-4 max-w-md text-base text-gray-600">
           Cari acara, pilih tipe tiket, bayar, dan e-ticket langsung siap dipakai.
         </p>
       </div>
@@ -52,10 +52,10 @@
           <span aria-hidden="true">›</span>
         </button>
 
-        <div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 rounded-full bg-black/20 px-3 py-2" data-banner-dots>
+        <div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 rounded-full bg-black/20 px-4 py-2" data-banner-dots>
           @foreach ($banners as $banner)
             <button type="button"
-              class="h-2.5 w-2.5 rounded-full bg-white/60 transition-all {{ $loop->first ? '!w-6 !bg-white' : '' }}"
+              class="h-2 w-2.5 rounded-full bg-white/60 transition-all {{ $loop->first ? '!w-6 !bg-white' : '' }}"
               data-banner-dot="{{ $loop->index }}"
               aria-label="Tampilkan banner {{ $loop->iteration }}"
               aria-current="{{ $loop->first ? 'true' : 'false' }}"></button>
@@ -129,24 +129,24 @@
   @endif
 
   @if ($featured->isNotEmpty())
-    <section class="mt-10 sm:mt-12">
+    <section class="mt-8">
       <h2 class="section-title">Tiket populer</h2>
-      <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @foreach ($featured as $product) <x-product-card :product="$product" /> @endforeach
       </div>
     </section>
   @endif
 
-  <section class="mt-10 sm:mt-12">
+  <section class="mt-8">
     <div class="flex items-end justify-between gap-4">
       <h2 class="section-title">Baru ditambahkan</h2>
       <a href="{{ route('explore') }}" class="shrink-0 text-sm font-semibold text-brand transition hover:opacity-80">Lihat semua</a>
     </div>
 
     @if ($latest->isEmpty())
-      <p class="mt-5 rounded-2xl border border-dashed border-violet-200 p-8 text-center text-gray-500">Belum ada tiket yang dijual. Coba lagi nanti.</p>
+      <p class="mt-6 rounded-2xl border border-dashed border-violet-200 p-8 text-center text-gray-500">Belum ada tiket yang dijual. Coba lagi nanti.</p>
     @else
-      <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @foreach ($latest as $product) <x-product-card :product="$product" /> @endforeach
       </div>
     @endif

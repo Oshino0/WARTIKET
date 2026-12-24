@@ -35,9 +35,9 @@ class PaymentController extends Controller
             ->withQueryString();
 
         $summary = EoReport::summary($eoId, $from, $to, $source);
-        $allTime = EoReport::summary($eoId);
         $paidOut = EoReport::paidOut($eoId);
-        $outstanding = max(0, round($allTime['net'] - $paidOut, 2));
+        $withdrawalQuote = $withdrawals->quote($eoId);
+        $outstanding = $withdrawalQuote['amount'];
 
         return view('eo.payments.index', [
             'payments' => $payments,
@@ -46,7 +46,7 @@ class PaymentController extends Controller
             'outstanding' => $outstanding,
             'payouts' => EoPayout::where('eo_id', $eoId)->latest('paid_at')->latest('id')->limit(15)->get(),
             'withdrawals' => Withdrawal::where('eo_id', $eoId)->latest('id')->limit(15)->get(),
-            'withdrawalQuote' => $withdrawals->quote($eoId),
+            'withdrawalQuote' => $withdrawalQuote,
         ]);
     }
 }

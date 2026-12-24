@@ -6,7 +6,7 @@
     <article>
       <x-cover :item="$product" class="rounded-2xl" ratio="aspect-[16/9]" />
 
-      <p class="mt-5 text-sm font-medium text-brand">
+      <p class="mt-6 text-sm font-medium text-brand">
         <a href="{{ route('explore', ['category' => $product->category->slug]) }}">{{ $product->category->name }}</a>
       </p>
       <h1 class="mt-1 text-3xl font-extrabold tracking-tight">{{ $product->name }}</h1>
@@ -27,21 +27,21 @@
     </article>
 
     <aside class="lg:sticky lg:top-6 lg:self-start">
-      <div class="rounded-2xl border border-violet-100 p-5">
+      <div class="rounded-2xl border border-violet-100 p-6">
         <h2 class="text-lg font-bold">Pilih tiket</h2>
 
         @if ($product->status !== \App\Models\Product::PUBLISHED)
-          <p class="mt-3 rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">Penjualan tiket untuk acara ini sudah ditutup.</p>
+          <p class="mt-4 rounded-xl bg-gray-100 px-4 py-4 text-sm text-gray-600">Penjualan tiket untuk acara ini sudah ditutup.</p>
         @elseif ($product->ticketTypes->isEmpty())
-          <p class="mt-3 text-sm text-gray-500">Belum ada tipe tiket yang dijual.</p>
+          <p class="mt-4 text-sm text-gray-500">Belum ada tipe tiket yang dijual.</p>
         @else
           <form action="{{ route('checkout.review') }}" method="GET" id="ticket-form" class="mt-4">
             @if ($product->is_multi_day)
               @php $days = $product->ticketTypes->where('pass_type', 'daily')->pluck('valid_date')->filter()->unique(fn ($d) => $d->format('Y-m-d'))->sort()->values(); @endphp
               <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Pilih hari" id="day-picker">
-                <button type="button" data-day="all" class="btn btn-primary !px-3 !py-1 text-sm">Semua</button>
+                <button type="button" data-day="all" class="btn btn-primary !px-4 !py-1 text-sm">Semua</button>
                 @foreach ($days as $d)
-                  <button type="button" data-day="{{ $d->format('Y-m-d') }}" class="btn btn-ghost !px-3 !py-1 text-sm">{{ $d->translatedFormat('D, d M') }}</button>
+                  <button type="button" data-day="{{ $d->format('Y-m-d') }}" class="btn btn-ghost !px-4 !py-1 text-sm">{{ $d->translatedFormat('D, d M') }}</button>
                 @endforeach
               </div>
             @endif
@@ -56,7 +56,7 @@
                   $max = min($type->max_per_order, $left);
                 @endphp
                 <li class="py-4 first:pt-0" data-ticket-day="{{ $type->pass_type === 'daily' ? $type->valid_date?->format('Y-m-d') : ($type->pass_type === 'full' ? 'full' : '') }}">
-                  <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start justify-between gap-4">
                     <div>
                       <p class="font-semibold">{{ $type->name }}</p>
                       @if ($type->pass_type === 'daily')<p class="text-xs text-gray-500">Berlaku {{ $type->valid_date?->translatedFormat('l, d M Y') }}</p>
@@ -76,10 +76,10 @@
 
                     @if (! $disabled)
                       <div class="ticket-stepper flex shrink-0 items-center gap-1 p-1" data-stepper data-price="{{ (float) $type->price }}" data-min="{{ $type->min_per_order }}" data-max="{{ $max }}">
-                        <button type="button" class="btn btn-ghost !px-3 !py-1" data-dec aria-label="Kurangi {{ $type->name }}">−</button>
+                        <button type="button" class="btn btn-ghost !px-4 !py-1" data-dec aria-label="Kurangi {{ $type->name }}">−</button>
                         <input type="number" name="items[{{ $type->id }}]" value="0" min="0" max="{{ $max }}"
-                               class="w-10 py-1 text-center text-sm" aria-label="Jumlah {{ $type->name }}">
-                        <button type="button" class="btn btn-ghost !px-3 !py-1" data-inc aria-label="Tambah {{ $type->name }}">+</button>
+                               class="h-12 w-12 py-2 text-center text-base" aria-label="Jumlah {{ $type->name }}">
+                        <button type="button" class="btn btn-ghost !px-4 !py-1" data-inc aria-label="Tambah {{ $type->name }}">+</button>
                       </div>
                     @endif
                   </div>
@@ -96,7 +96,7 @@
               <button id="checkout-btn" class="btn btn-primary mt-4 w-full" disabled>Checkout</button>
               <p id="selection-hint" class="mt-2 text-center text-xs text-gray-500">Pilih jumlah tiket yang ingin dibeli.</p>
             @else
-              <p class="mt-4 rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">Akun admin dan petugas tidak dapat membeli tiket.</p>
+              <p class="mt-4 rounded-xl bg-gray-100 px-4 py-4 text-sm text-gray-600">Akun admin dan petugas tidak dapat membeli tiket.</p>
             @endif
           </form>
         @endif
@@ -108,7 +108,7 @@
         @if ($product->description)
           <div>
             <h2 class="text-lg font-bold">Tentang acara</h2>
-            <p class="mt-2 max-w-prose whitespace-pre-line leading-relaxed text-gray-700">{{ $product->description }}</p>
+            <p class="mt-2 max-w-prose whitespace-pre-line leading-6 text-gray-700">{{ $product->description }}</p>
           </div>
         @endif
 
@@ -117,7 +117,7 @@
             <h2 class="text-lg font-bold">Informasi tambahan</h2>
             <dl class="mt-2 max-w-prose divide-y divide-violet-100 rounded-2xl border border-violet-100 text-sm">
               @foreach ($product->metadata as $key => $value)
-                <div class="flex justify-between gap-4 px-4 py-3"><dt class="text-gray-500">{{ $key }}</dt><dd class="text-right font-medium">{{ $value }}</dd></div>
+                <div class="flex justify-between gap-4 px-4 py-4"><dt class="text-gray-500">{{ $key }}</dt><dd class="text-right font-medium">{{ $value }}</dd></div>
               @endforeach
             </dl>
           </div>

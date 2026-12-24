@@ -44,7 +44,7 @@
       <x-field label="Nomor WhatsApp" name="buyer_phone" type="tel" :value="old('buyer_phone')" maxlength="30"
                pattern="[+]?[0-9][0-9 ()-]{6,28}[0-9]" autocomplete="tel" placeholder="+6281234567890" required
                hint="Gunakan nomor aktif dengan kode negara, misalnya +6281234567890." />
-      <div class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap gap-4">
         <button class="btn btn-primary">Checkout</button>
         <a href="{{ route('products.show', $product) }}" class="btn btn-ghost">Ubah pilihan tiket</a>
       </div>

@@ -4,9 +4,9 @@
   <h1 class="text-2xl font-bold">Penjualan On The Spot</h1>
 
   @if ($products->isEmpty())
-    <p class="mt-4 rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">Belum ada event aktif yang bisa dijual. Publikasikan event di menu Produk.</p>
+    <p class="mt-4 rounded-xl bg-gray-100 px-4 py-4 text-sm text-gray-600">Belum ada event aktif yang bisa dijual. Publikasikan event di menu Produk.</p>
   @else
-    <form method="GET" class="mt-4 flex flex-wrap gap-3">
+    <form method="GET" class="mt-4 flex flex-wrap gap-4">
       <select name="product_id" class="input max-w-sm" aria-label="Event" onchange="this.form.submit()">
         @foreach ($products as $p)
           <option value="{{ $p->id }}" @selected($product?->id === $p->id)>{{ $p->name }}</option>
@@ -23,13 +23,13 @@
 
     <form action="{{ route('eo.ots.store') }}" method="POST" id="pos" class="mt-6 grid gap-6 lg:grid-cols-5">
       @csrf
-      <section class="rounded-2xl border border-violet-100 bg-white p-5 lg:col-span-3">
+      <section class="rounded-2xl border border-violet-100 bg-white p-6 lg:col-span-3">
         <h2 class="font-bold">Pilih tiket</h2>
-        @error('items')<p class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>@enderror
-        <ul class="mt-3 divide-y divide-violet-100">
+        @error('items')<p class="mt-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{{ $message }}</p>@enderror
+        <ul class="mt-4 divide-y divide-violet-100">
           @forelse ($types as $t)
             @php $left = $t->available(); @endphp
-            <li class="flex items-center justify-between gap-3 py-3">
+            <li class="flex items-center justify-between gap-4 py-4">
               <div>
                 <p class="font-semibold">{{ $t->name }} @if ($t->pass_type === 'full')<span class="text-xs font-normal text-gray-500">(terusan)</span>@endif</p>
                 <p class="text-sm font-bold text-brand">{{ \App\Support\Money::rp($t->price) }}</p>
@@ -37,9 +37,9 @@
               </div>
               @if ($left > 0)
                 <div class="flex items-center gap-1" data-row data-price="{{ (float) $t->price }}">
-                  <button type="button" class="btn btn-ghost !px-3 !py-1" data-dec aria-label="Kurangi {{ $t->name }}">−</button>
+                  <button type="button" class="btn btn-ghost !px-4 !py-1" data-dec aria-label="Kurangi {{ $t->name }}">−</button>
                   <input type="number" name="items[{{ $t->id }}]" value="{{ old('items.'.$t->id, 0) }}" min="0" max="{{ $left }}" class="w-14 rounded-lg border border-gray-300 py-1 text-center text-sm" aria-label="Jumlah {{ $t->name }}">
-                  <button type="button" class="btn btn-ghost !px-3 !py-1" data-inc aria-label="Tambah {{ $t->name }}">+</button>
+                  <button type="button" class="btn btn-ghost !px-4 !py-1" data-inc aria-label="Tambah {{ $t->name }}">+</button>
                 </div>
               @endif
             </li>
@@ -49,7 +49,7 @@
         </ul>
       </section>
 
-      <section class="space-y-4 rounded-2xl border border-violet-100 bg-white p-5 lg:col-span-2">
+      <section class="space-y-4 rounded-2xl border border-violet-100 bg-white p-6 lg:col-span-2">
         <h2 class="font-bold">Data pengunjung</h2>
         <x-field label="Nama lengkap" name="buyer_name" required />
         <x-field label="WhatsApp" name="buyer_phone" type="tel" inputmode="tel" />
@@ -57,7 +57,7 @@
 
         <fieldset>
           <legend class="mb-1 text-sm font-medium">Pembayaran</legend>
-          <div class="flex flex-wrap gap-3 text-sm">
+          <div class="flex flex-wrap gap-4 text-sm">
             @foreach ($methods as $k => $l)
               <label class="flex items-center gap-1"><input type="radio" name="payment_method" value="{{ $k }}" @checked(old('payment_method', 'cash') === $k) class="text-brand focus:ring-brand"> {{ $l }}</label>
             @endforeach
@@ -114,7 +114,7 @@
     </script>
 
     <h2 class="mt-10 text-lg font-bold">Penjualan terakhir</h2>
-    <div class="mt-3 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+    <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
       <table class="w-full min-w-[28rem]">
         <tbody class="divide-y divide-violet-100">
           @forelse ($recent as $o)

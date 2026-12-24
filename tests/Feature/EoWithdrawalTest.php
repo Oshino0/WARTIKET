@@ -44,6 +44,31 @@ class EoWithdrawalTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_on_the_spot_sales_are_not_withdrawable_and_their_commission_is_deducted(): void
+    {
+        $eo = $this->eo();
+        $this->payment($eo);
+        Order::create([
+            'order_number' => 'OTS-1', 'eo_id' => $eo->id, 'source' => 'ots',
+            'subtotal' => 50000, 'total' => 50000, 'commission_rate' => 10, 'status' => Order::SENT,
+        ]);
+
+        // 90.000 online net, minus 5.000 commission on the on-the-spot sale
+        $this->assertSame(85000.0, (float) app(\App\Services\WithdrawalService::class)->quote($eo->id)['amount']);
+    }
+
+    public function test_refunded_orders_leave_the_balance(): void
+    {
+        $eo = $this->eo();
+        $payment = $this->payment($eo);
+
+        app(\App\Services\RefundService::class)->refund($payment->order);
+
+        $this->assertSame(Order::REFUNDED, $payment->order->fresh()->status);
+        $this->assertSame(Payment::REFUNDED, $payment->fresh()->status);
+        $this->assertSame(0.0, (float) app(\App\Services\WithdrawalService::class)->quote($eo->id)['amount']);
+    }
+
     public function test_one_request_can_cover_multiple_eligible_payments(): void
     {
         $eo = $this->eo();

@@ -10,18 +10,18 @@
     <x-cover :item="$product" />
   </div>
   <div class="perf"></div>
-  <div class="p-4 pt-3">
-    <p class="text-[11px] font-semibold uppercase tracking-wide text-brand">{{ $product->category->name }}</p>
-    <h3 class="mt-1 line-clamp-2 text-[15px] font-bold leading-snug text-brand-ink group-hover:text-brand">{{ $product->name }}</h3>
+  <div class="p-4 pt-4">
+    <p class="text-xs font-semibold uppercase tracking-wide text-brand">{{ $product->category->name }}</p>
+    <h3 class="mt-1 line-clamp-2 text-base font-bold leading-snug text-brand-ink group-hover:text-brand">{{ $product->name }}</h3>
     <p class="mt-2 text-sm text-gray-500">
       {{ $product->start_at?->translatedFormat('d M Y') ?? 'Jadwal menyusul' }}
       @if ($product->location) · {{ $product->location }} @endif
     </p>
-    <p class="mt-3 text-sm">
+    <p class="mt-4 text-sm">
       @if ($closed)
-        <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">Penjualan ditutup</span>
+        <span class="inline-flex rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-500">Penjualan ditutup</span>
       @elseif ($soldOut)
-        <span class="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Habis</span>
+        <span class="inline-flex rounded-full bg-red-50 px-2 py-1 text-xs font-semibold text-red-700">Habis</span>
       @elseif ($product->starting_price !== null)
         <span class="text-gray-400">Mulai</span>
         <span class="font-extrabold text-brand-ink">{{ \App\Support\Money::rp($product->starting_price) }}</span>

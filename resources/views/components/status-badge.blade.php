@@ -9,4 +9,4 @@
     default => 'bg-gray-100 text-gray-700 border-gray-200',
   };
 @endphp
-<span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $style }}">{{ $order->label() }}</span>
+<span class="inline-flex rounded-full border px-2 py-1 text-xs font-semibold {{ $style }}">{{ $order->label() }}</span>

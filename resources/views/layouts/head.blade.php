@@ -10,60 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: {
-          sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        },
-        colors: {
-          brand: {
-            DEFAULT: '#6D28D9',
-            accent: '#A78BFA',
-            surface: '#F5F3FF',
-            ink: '#1F2937',
-            soft: '#EDE9FE',
-          },
-        },
-        boxShadow: {
-          card: '0 1px 2px rgba(109,40,217,0.04), 0 8px 24px rgba(109,40,217,0.06)',
-          'card-hover': '0 4px 12px rgba(109,40,217,0.08), 0 16px 40px rgba(109,40,217,0.1)',
-          soft: '0 2px 12px rgba(15,23,42,0.04)',
-        },
-      },
-    },
-  };
-</script>
-<style type="text/tailwindcss">
-  @layer components {
-    .btn {
-      @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50;
-    }
-    .btn-primary {
-      @apply bg-brand text-white shadow-sm hover:bg-violet-800 hover:shadow;
-    }
-    .btn-ghost {
-      @apply border border-violet-200 bg-white text-brand hover:bg-brand-surface;
-    }
-    .btn-danger {
-      @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
-    }
-    .input {
-      @apply w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-brand-ink outline-none shadow-sm focus:border-brand focus:ring-2 focus:ring-brand/25;
-    }
-    .th {
-      @apply px-4 py-3 text-left text-xs font-semibold text-gray-500;
-    }
-    .td {
-      @apply px-4 py-3 text-sm;
-    }
-    .section-title {
-      @apply text-xl font-extrabold tracking-tight text-brand-ink sm:text-2xl;
-    }
-  }
-</style>
+@vite(['resources/css/app.css'])
 <style>
   body {
     background-color: #faf9ff;
@@ -83,18 +30,18 @@
   .perf::after {
     content: "";
     position: absolute;
-    top: -11px;
-    width: 20px;
-    height: 20px;
+    top: -13px;
+    width: 24px;
+    height: 24px;
     border-radius: 9999px;
     background: #faf9ff;
     border: 1px solid #EDE9FE;
   }
   .perf::before {
-    left: -27px;
+    left: -28px;
   }
   .perf::after {
-    right: -27px;
+    right: -28px;
   }
 
   .cover-zoom img {

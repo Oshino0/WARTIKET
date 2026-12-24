@@ -30,12 +30,12 @@
         <a href="{{ route('eo.dashboard') }}" class="text-xl font-extrabold tracking-tight text-brand">JualTiket <span class="text-sm font-semibold text-gray-400">EO</span></a>
         <p class="mt-1 truncate text-xs text-gray-500">{{ $u->ownerEoId() === $u->id ? $u->organization_name : \App\Models\User::find($u->eo_id)?->organization_name }}</p>
       </div>
-      <nav class="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:overflow-visible" aria-label="EO">
+      <nav class="flex gap-1 overflow-x-auto px-4 pb-4 md:block md:space-y-1 md:overflow-visible" aria-label="EO">
         @foreach ($groups as $title => $links)
-          <p class="hidden px-3 pt-3 text-xs font-semibold uppercase text-gray-400 md:block">{{ $title }}</p>
+          <p class="hidden px-4 pt-4 text-xs font-semibold uppercase text-gray-400 md:block">{{ $title }}</p>
           @foreach ($links as [$route, $label, $pattern, $managerOnly])
             @continue(($managerOnly && ! $u->isEo()) || ! \Illuminate\Support\Facades\Route::has($route))
-            <a href="{{ route($route) }}" class="block whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium {{ request()->is($pattern) ? 'bg-brand-surface text-brand' : 'text-gray-600 hover:bg-gray-50' }}">{{ $label }}</a>
+            <a href="{{ route($route) }}" class="block whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium {{ request()->is($pattern) ? 'bg-brand-surface text-brand' : 'text-gray-600 hover:bg-gray-50' }}">{{ $label }}</a>
           @endforeach
         @endforeach
       </nav>

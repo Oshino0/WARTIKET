@@ -8,7 +8,7 @@
   <form action="{{ route('eo.ticket-types.update', $ticketType) }}" method="POST" class="mt-6 max-w-3xl space-y-4 rounded-2xl border border-violet-100 bg-white p-6">
     @csrf @method('PUT')
     @include('eo.ticket-types._fields', ['type' => $ticketType])
-    <div class="flex gap-3">
+    <div class="flex gap-4">
       <button class="btn btn-primary">Simpan tipe tiket</button>
       <a href="{{ route('eo.products.edit', $ticketType->product_id) }}" class="btn btn-ghost">Batal</a>
     </div>

@@ -3,7 +3,7 @@
 @section('content')
   <h1 class="text-2xl font-bold">Pembayaran</h1>
 
-  <form method="GET" class="mt-6 flex flex-wrap items-center gap-3">
+  <form method="GET" class="mt-6 flex flex-wrap items-center gap-4">
     <label for="status" class="sr-only">Status</label>
     <select id="status" name="status" class="input max-w-[14rem]">
       <option value="">Semua status</option>

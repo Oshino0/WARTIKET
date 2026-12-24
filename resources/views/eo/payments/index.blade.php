@@ -4,7 +4,7 @@
   @php $rp = fn ($v) => \App\Support\Money::rp($v); @endphp
   <h1 class="text-2xl font-bold">Pembayaran &amp; Laporan Keuangan</h1>
 
-  <form method="GET" class="mt-6 flex flex-wrap items-center gap-3">
+  <form method="GET" class="mt-6 flex flex-wrap items-center gap-4">
     <input type="date" name="from" value="{{ request('from') }}" class="input max-w-[11rem]" aria-label="Dari tanggal">
     <input type="date" name="to" value="{{ request('to') }}" class="input max-w-[11rem]" aria-label="Sampai tanggal">
     <select name="source" class="input max-w-[11rem]" aria-label="Sumber">
@@ -27,19 +27,19 @@
       ['Pendapatan kotor', $rp($summary['gross']), 'Harga tiket pesanan lunas'],
       ['Komisi platform', '− '.$rp($summary['commission']), 'Sesuai persentase tiap pesanan'],
       ['Pendapatan bersih', $rp($summary['net']), $summary['orders'].' pesanan lunas'],
-      ['Belum dicairkan', $rp($outstanding), 'Total bersih − dana yang sudah ditransfer'],
+      ['Belum dicairkan', $rp($outstanding), 'Bersih online − komisi penjualan di lokasi − dana dicairkan'],
     ] as [$label, $value, $hint])
       <div class="bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="mt-1 text-xl font-bold">{{ $value }}</dd><p class="mt-1 text-xs text-gray-400">{{ $hint }}</p></div>
     @endforeach
   </dl>
   <p class="mt-2 text-xs text-gray-500">Ringkasan mengikuti filter tanggal dan sumber. "Belum dicairkan" selalu dihitung dari seluruh transaksi.</p>
 
-  <div class="mt-5 rounded-2xl border border-violet-100 bg-white p-4">
+  <div class="mt-6 rounded-2xl border border-violet-100 bg-white p-4">
     @if (floor($withdrawalQuote['amount']) >= 1)
       <details @if ($errors->has('amount')) open @endif>
         <summary class="btn btn-primary inline-flex cursor-pointer">Ajukan withdraw · maksimal {{ $rp($withdrawalQuote['amount']) }}</summary>
-        <p class="mt-3 text-sm text-gray-500">Nominal dapat diatur sampai saldo tersedia. Permintaan menunggu persetujuan admin.</p>
-        <form action="{{ route('eo.withdrawals.store') }}" method="POST" class="mt-4 grid max-w-xl gap-3 sm:grid-cols-2">
+        <p class="mt-4 text-sm text-gray-500">Nominal dapat diatur sampai saldo tersedia. Permintaan menunggu persetujuan admin.</p>
+        <form action="{{ route('eo.withdrawals.store') }}" method="POST" class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
           @csrf
           <label class="sm:col-span-2">
             <span class="mb-1 block text-sm font-medium">Nominal withdraw (Rp)</span>
@@ -91,7 +91,7 @@
 
   <h2 class="mt-10 text-lg font-bold">Riwayat permintaan withdraw</h2>
   <p class="mt-1 text-sm text-gray-500">Permintaan menunggu persetujuan admin. Transfer ke rekening dilakukan secara manual setelah disetujui.</p>
-  <div class="mt-3 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
     <table class="w-full min-w-[42rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Tanggal</th><th class="th text-right">Jumlah</th><th class="th">Status</th><th class="th">Catatan admin</th></tr></thead>
       <tbody class="divide-y divide-violet-100">
@@ -110,7 +110,7 @@
   </div>
 
   <h2 class="mt-10 text-lg font-bold">Riwayat pencairan dana admin</h2>
-  <div class="mt-3 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
     <table class="w-full min-w-[28rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Tanggal</th><th class="th text-right">Jumlah</th><th class="th">Catatan</th></tr></thead>
       <tbody class="divide-y divide-violet-100">
