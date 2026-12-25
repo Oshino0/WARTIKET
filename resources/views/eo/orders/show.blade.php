@@ -50,9 +50,9 @@
             @foreach ($item->tickets as $ticket)
               <div class="flex flex-wrap items-center justify-between gap-2 px-6 py-4">
                 <div>
-                  <p class="font-mono font-medium">{{ $ticket->ticket_code }}</p>
+                  <p class="font-mono font-medium">{{ $ticket->ticket_code }} · {{ $ticket->quantity }} orang</p>
                   @if ($ticket->upgradedFrom)<p class="text-xs text-violet-700">Hasil upgrade dari {{ $ticket->upgradedFrom->ticket_code }}</p>@endif
-                  @if ($ticket->upgradedTo)<p class="text-xs text-violet-700">Diganti oleh {{ $ticket->upgradedTo->ticket_code }}</p>@endif
+                  @foreach ($ticket->upgradedTo as $next)<p class="text-xs text-violet-700">{{ $next->quantity }} orang dipindah ke {{ $next->ticket_code }}</p>@endforeach
                   <p class="text-xs text-gray-500">{{ $item->ticket_type_name_snapshot }}@if ($item->ticketType?->pass_type === 'daily') • {{ $item->ticketType->valid_date?->translatedFormat('d M Y') }}@elseif ($item->ticketType?->pass_type === 'full') • semua hari @endif</p>
                 </div>
                 <div class="flex flex-wrap justify-end gap-1">

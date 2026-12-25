@@ -10,8 +10,7 @@
         ['eo.dashboard', 'Dashboard', 'eo/dashboard', false],
         ['eo.categories.index', 'Kategori', 'eo/categories*', true],
         ['eo.products.index', 'Produk', 'eo/products*', true],
-        ['eo.orders.index', 'Pesanan', 'eo/orders*', true],
-        ['eo.payments.index', 'Pembayaran', 'eo/payments*', true],
+        ['eo.orders.index', 'Pesanan & Pembayaran', 'eo/orders*', true],
       ],
       'Operasional Hari-H' => [
         ['eo.ots.index', 'Penjualan OTS', 'eo/ots*', false],

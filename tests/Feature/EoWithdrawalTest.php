@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\EoPayout;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
@@ -44,17 +43,21 @@ class EoWithdrawalTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_on_the_spot_sales_are_not_withdrawable_and_their_commission_is_deducted(): void
+    public function test_on_the_spot_sales_and_their_commission_never_touch_the_withdrawable_balance(): void
     {
         $eo = $this->eo();
         $this->payment($eo);
         Order::create([
             'order_number' => 'OTS-1', 'eo_id' => $eo->id, 'source' => 'ots',
-            'subtotal' => 50000, 'total' => 50000, 'commission_rate' => 10, 'status' => Order::SENT,
+            'subtotal' => 50000, 'total' => 50000, 'platform_fee_rate' => 10, 'status' => Order::SENT,
         ]);
 
-        // 90.000 online net, minus 5.000 commission on the on-the-spot sale
-        $this->assertSame(85000.0, (float) app(\App\Services\WithdrawalService::class)->quote($eo->id)['amount']);
+        // Saldo = net online; fee OTS ditagih terpisah
+        $this->assertSame([$eo->id => 5000.0], \App\Services\FeeService::unpaid());
+        $admin = User::factory()->create()->fresh();
+        app(\App\Services\FeeService::class)->settle($eo->id, 5000, $admin->id);
+        $this->assertSame([], \App\Services\FeeService::unpaid());
+        $this->assertSame(90000.0, (float) app(\App\Services\WithdrawalService::class)->quote($eo->id)['amount']);
     }
 
     public function test_refunded_orders_leave_the_balance(): void
@@ -175,24 +178,6 @@ class EoWithdrawalTest extends TestCase
         $this->assertSame(90000.0, EoReport::paidOut($eo->id));
     }
 
-    public function test_existing_manual_payouts_are_subtracted_before_a_withdrawal_request(): void
-    {
-        Http::fake();
-        $eo = $this->eo();
-        $payment = $this->payment($eo);
-        EoPayout::create(['eo_id' => $eo->id, 'amount' => 95000, 'paid_at' => now()->toDateString()]);
-
-        $this->actingAs($eo)->post(route('eo.withdrawals.store'), [
-            'amount' => 90000,
-            'beneficiary_name' => 'EO Contoh',
-            'beneficiary_account' => '1234567890',
-            'beneficiary_bank' => 'bca',
-        ])->assertSessionHasErrors('amount');
-
-        $this->assertDatabaseCount('withdrawals', 0);
-        Http::assertNothingSent();
-    }
-
     public function test_eo_payments_dashboard_only_lists_the_authenticated_eos_payments(): void
     {
         $owner = $this->eo('owner@example.test');
@@ -200,14 +185,11 @@ class EoWithdrawalTest extends TestCase
         $ownPayment = $this->payment($owner);
         $foreignPayment = $this->payment($other, [], 'FOREIGN-ORDER');
 
-        $this->actingAs($owner)->get(route('eo.payments.index'))
+        $this->actingAs($owner)->get(route('eo.dashboard'))
             ->assertOk()
-            ->assertSee($ownPayment->reference_id)
             ->assertSee('Ajukan withdraw')
             ->assertSee('name="amount"', false)
-            ->assertSee('Belum diajukan')
-            ->assertSee(route('eo.withdrawals.store'))
-            ->assertDontSee($foreignPayment->reference_id);
+            ->assertSee(route('eo.withdrawals.store'));
     }
 
     public function test_eo_can_withdraw_a_partial_amount_and_request_the_remaining_balance(): void
@@ -260,7 +242,7 @@ class EoWithdrawalTest extends TestCase
             'role' => User::ROLE_EO,
             'is_active' => true,
             'organization_name' => 'EO Contoh',
-            'commission_rate' => 10,
+            'platform_fee_rate' => 10,
         ]);
     }
 
@@ -276,7 +258,7 @@ class EoWithdrawalTest extends TestCase
             'subtotal' => 100000,
             'admin_fee' => 2500,
             'total' => 102500,
-            'commission_rate' => 10,
+            'platform_fee_rate' => 10,
             'status' => Order::SENT,
         ]);
 

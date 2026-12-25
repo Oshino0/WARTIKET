@@ -3,26 +3,27 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Order;
+use App\Models\FeeSettlement;
 use App\Models\Payment;
-use App\Models\Product;
 use App\Models\TicketType;
+use App\Models\User;
+use App\Services\EoReport;
+use App\Services\FeeService;
+use App\Services\RevenueReport;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('admin.dashboard', [
-            'stats' => [
-                'revenue' => Order::whereIn('status', Order::REVENUE_STATUSES)->sum('total'),
-                'orders' => Order::count(),
-                'pending' => Order::pending()->count(),
-                'tickets_sold' => TicketType::withTrashed()->sum('sold'),
-                'reserved' => TicketType::withTrashed()->sum('reserved'),
-                'products' => Product::where('status', Product::PUBLISHED)->count(),
-                'review' => Payment::where('needs_review', true)->count(),
-            ],
-            'recent' => Order::with('user')->latest('id')->limit(8)->get(),
+            'totals' => RevenueReport::totals(null, $request->query('from'), $request->query('to')),
+            'sold' => TicketType::withTrashed()->sum('sold'),
+            'withdrawn' => EoReport::paidOut(),
+            'unpaid' => $unpaid = FeeService::unpaid(),
+            'eos' => User::whereIn('id', array_keys($unpaid))->get()->keyBy('id'),
+            'settlements' => FeeSettlement::with('eo')->latest('id')->limit(10)->get(),
+            'review' => Payment::where('needs_review', true)->count(),
         ]);
     }
 }

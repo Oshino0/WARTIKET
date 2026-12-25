@@ -64,32 +64,23 @@ class OtsController extends Controller
             'items' => ['required', 'array', 'max:30'],
             'items.*' => ['nullable', 'integer', 'min:0', 'max:500'],
             'buyer_name' => ['required', 'string', 'max:100'],
-            'buyer_phone' => ['nullable', 'string', 'max:30', 'required_without:buyer_email'],
-            'buyer_email' => ['nullable', 'email', 'max:150', 'required_without:buyer_phone'],
+            'buyer_phone' => ['required', 'string', 'max:30'],
             'payment_method' => ['required', Rule::in(array_keys(OtsService::METHODS))],
             'cash_received' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'auto_checkin' => ['nullable', 'boolean'],
-        ], [
-            'buyer_phone.required_without' => 'Isi nomor WhatsApp atau email pengunjung.',
-            'buyer_email.required_without' => 'Isi nomor WhatsApp atau email pengunjung.',
-        ]);
+        ], ['buyer_phone.required' => 'Isi nomor WhatsApp pengunjung.']);
 
         $result = $ots->sell(
             $request->user(),
             $data['items'],
-            ['name' => $data['buyer_name'], 'phone' => $data['buyer_phone'] ?? null, 'email' => $data['buyer_email'] ?? null],
+            ['name' => $data['buyer_name'], 'phone' => $data['buyer_phone'], 'email' => null],
             $data['payment_method'],
             $request->boolean('auto_checkin'),
             isset($data['cash_received']) ? (float) $data['cash_received'] : null,
         );
 
-        $notice = match ($result['email']) {
-            'sent' => ' E-tiket dikirim ke email.',
-            'failed' => ' Email e-tiket gagal terkirim; cetak struk atau kirim ulang dari halaman ini.',
-            default => '',
-        };
-
-        return redirect()->route('eo.ots.receipt', $result['order'])->with('status', 'Penjualan berhasil dicatat.'.$notice);
+        return redirect()->route('eo.ots.receipt', ['order' => $result['order'], 'print' => 1])
+            ->with('status', 'Pembayaran diterima. Cetak tiket untuk pengunjung.');
     }
 
     public function receipt(Order $order)

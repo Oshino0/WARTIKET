@@ -77,7 +77,7 @@ class OrderService
                 'admin_fee' => $quote['admin_fee'],
                 'total' => $quote['total'],
                 'eo_id' => $eoId = $quote['lines'][0]['ticket_type']->product->eo_id ?? null,
-                'commission_rate' => $eoId ? (float) \App\Models\User::whereKey($eoId)->value('commission_rate') : 0,
+                'platform_fee_rate' => $eoId ? (float) \App\Models\User::whereKey($eoId)->value('platform_fee_rate') : 0,
             ], $orderDetails));
 
             foreach ($quote['lines'] as $line) {

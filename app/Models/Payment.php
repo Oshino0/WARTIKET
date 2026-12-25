@@ -33,7 +33,7 @@ class Payment extends Model
         'order_id', 'collected_by', 'reference_id', 'midtrans_order_id', 'transaction_id', 'snap_token',
         'payment_url', 'provider',
         'amount', 'payment_method', 'status', 'paid_at', 'expires_at',
-        'callback_payload', 'needs_review', 'review_note',
+        'callback_payload', 'needs_review', 'review_note', 'midtrans_fee',
     ];
 
     protected $casts = [
@@ -54,13 +54,30 @@ class Payment extends Model
         return $this->belongsToMany(Withdrawal::class, 'withdrawal_payments');
     }
 
+    /** Fee Midtrans: angka asli bila sudah tersimpan, selain itu estimasi per metode. */
+    public function gatewayFee(): float
+    {
+        if ($this->provider !== 'midtrans' || $this->status !== self::PAID) {
+            return 0.0;
+        }
+        if ($this->midtrans_fee !== null) {
+            return (float) $this->midtrans_fee;
+        }
+
+        $rate = config('midtrans.fees.'.explode('/', (string) $this->payment_method)[0]);
+        if (! $rate) {
+            return 0.0;
+        }
+
+        $fee = $rate['flat'] + (float) $this->amount * $rate['percent'] / 100;
+
+        return round($fee * ($rate['vat'] ? 1.11 : 1), 2);
+    }
+
     public function label(): string
     {
         return self::LABELS[$this->status] ?? $this->status;
     }
 
-    public static function filterLabels(): array
-    {
-        return array_diff_key(self::LABELS, [self::REFUNDED => true]);
-    }
+
 }

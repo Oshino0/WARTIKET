@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
 {
-    protected $fillable = ['order_item_id', 'upgraded_from_id', 'ticket_code', 'qr_token', 'status', 'checked_in_at', 'checked_in_by'];
+    protected $fillable = ['order_item_id', 'upgraded_from_id', 'ticket_code', 'qr_token', 'status', 'checked_in_at', 'checked_in_by', 'quantity'];
+
+    protected $attributes = ['quantity' => 1];
 
     protected $casts = ['checked_in_at' => 'datetime'];
 
@@ -24,9 +26,9 @@ class Ticket extends Model
         return $this->belongsTo(self::class, 'upgraded_from_id');
     }
 
-    public function upgradedTo(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function upgradedTo(): HasMany
     {
-        return $this->hasOne(self::class, 'upgraded_from_id');
+        return $this->hasMany(self::class, 'upgraded_from_id');
     }
 
     public function checkins(): HasMany

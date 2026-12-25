@@ -7,13 +7,13 @@
   </div>
   <div class="mt-6 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
     <table class="w-full min-w-[36rem]">
-      <thead class="bg-brand-surface"><tr><th class="th">Organisasi</th><th class="th">Kontak</th><th class="th text-right">Komisi</th><th class="th text-right">Staf</th><th class="th">Status</th><th class="th"></th></tr></thead>
+      <thead class="bg-brand-surface"><tr><th class="th">Organisasi</th><th class="th">Kontak</th><th class="th text-right">Fee platform</th><th class="th text-right">Staf</th><th class="th">Status</th><th class="th"></th></tr></thead>
       <tbody class="divide-y divide-violet-100">
         @forelse ($accounts as $eo)
           <tr>
             <td class="td font-medium">{{ $eo->organization_name }}<div class="text-xs font-normal text-gray-500">{{ $eo->name }}</div></td>
             <td class="td text-gray-600">{{ $eo->email }}</td>
-            <td class="td text-right">{{ rtrim(rtrim(number_format($eo->commission_rate, 2), '0'), '.') }}%</td>
+            <td class="td text-right">{{ rtrim(rtrim(number_format($eo->platform_fee_rate, 2), '0'), '.') }}%</td>
             <td class="td text-right">{{ $eo->staff_count }}</td>
             <td class="td">{{ $eo->is_active ? 'Aktif' : 'Nonaktif' }}</td>
             <td class="td text-right"><a href="{{ route('admin.eo-accounts.edit', $eo) }}" class="btn btn-ghost !py-1">Ubah</a></td>

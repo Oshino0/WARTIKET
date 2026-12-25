@@ -2,40 +2,18 @@
 
 namespace App\Services;
 
-use App\Models\EoPayout;
 use App\Models\Order;
 use App\Models\Withdrawal;
 use Illuminate\Http\Request;
 
-/** Revenue figures for one EO. Commission uses each order's own snapshotted rate. */
+/** Saldo tarik dan daftar transaksi satu EO. */
 class EoReport
 {
-    public const PAID_STATUSES = Order::REVENUE_STATUSES;
-
-    /** @return array{gross: float, commission: float, net: float, orders: int} */
-    public static function summary(int $eoId, ?string $from = null, ?string $to = null, ?string $source = null): array
+    /** Total yang sudah ditarik atau masih diproses. */
+    public static function paidOut(?int $eoId = null): float
     {
-        $row = Order::ownedBy($eoId)
-            ->whereIn('status', self::PAID_STATUSES)
-            ->when($from, fn ($q) => $q->whereDate('created_at', '>=', $from))
-            ->when($to, fn ($q) => $q->whereDate('created_at', '<=', $to))
-            ->when($source, fn ($q) => $q->where('source', $source))
-            ->selectRaw('COUNT(*) as n, COALESCE(SUM(subtotal), 0) as gross, COALESCE(SUM(ROUND(subtotal * commission_rate / 100, 2)), 0) as commission')
-            ->first();
-
-        $gross = round((float) $row->gross, 2);
-        $commission = round((float) $row->commission, 2);
-
-        return ['gross' => $gross, 'commission' => $commission, 'net' => round($gross - $commission, 2), 'orders' => (int) $row->n];
-    }
-
-    public static function paidOut(int $eoId): float
-    {
-        return round(
-            (float) EoPayout::where('eo_id', $eoId)->sum('amount')
-            + (float) Withdrawal::where('eo_id', $eoId)->whereIn('status', Withdrawal::BALANCE_STATUSES)->sum('amount'),
-            2
-        );
+        return round((float) Withdrawal::when($eoId, fn ($q) => $q->where('eo_id', $eoId))
+            ->whereIn('status', Withdrawal::BALANCE_STATUSES)->sum('amount'), 2);
     }
 
     /** Filter shared by the orders list and its CSV export. */
@@ -44,8 +22,8 @@ class EoReport
         $search = trim((string) $request->query('q', ''));
 
         return Order::ownedBy($eoId)
-            ->with(['user', 'items.ticketType'])
-            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->with(['user', 'items', 'payments'])
+            ->whereIn('status', Order::REVENUE_STATUSES)
             ->when(in_array($request->query('source'), ['online', 'ots', 'upgrade'], true), fn ($q) => $q->where('source', $request->query('source')))
             ->when($request->query('product_id'), fn ($q, $id) => $q->whereHas('items.ticketType', fn ($t) => $t->withTrashed()->where('product_id', $id)))
             ->when($request->query('day'), fn ($q, $day) => $q->whereHas('items.ticketType', fn ($t) => $t->withTrashed()

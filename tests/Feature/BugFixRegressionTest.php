@@ -48,10 +48,32 @@ class BugFixRegressionTest extends TestCase
         $this->post(route('eo.upgrade.store', Ticket::firstOrFail()), ['target_type_id' => $silver->id, 'payment_method' => 'qris']);
         $second = Ticket::latest('id')->firstOrFail();
 
-        $this->get(route('eo.upgrade.show', $second))->assertOk()->assertDontSee('value="'.$reguler->id.'"', false);
+        $this->get(route('eo.upgrade.show', $second))->assertOk()->assertDontSee('name="target_type_id" value="'.$reguler->id.'"', false);
         $this->post(route('eo.upgrade.store', $second), ['target_type_id' => $vip->id, 'payment_method' => 'qris']);
 
         $this->assertEquals(150000, Order::latest('id')->firstOrFail()->total);
+    }
+
+    public function test_group_ticket_scans_once_and_can_be_partly_upgraded(): void
+    {
+        [$eo, $reguler, $silver] = $this->event();
+        $this->actingAs($eo)->post(route('eo.ots.store'), [
+            'items' => [$reguler->id => 5], 'buyer_name' => 'Budi', 'buyer_phone' => '0812345678', 'payment_method' => 'qris',
+        ]);
+        $old = Ticket::sole();
+
+        $this->post(route('eo.upgrade.store', $old), ['target_type_id' => $silver->id, 'payment_method' => 'qris', 'quantity' => 2]);
+        $new = Ticket::latest('id')->firstOrFail();
+
+        $this->assertSame([3, 'valid'], [$old->fresh()->quantity, $old->fresh()->status]);
+        $this->assertSame(2, $new->quantity);
+        $this->assertSame(3, $reguler->fresh()->sold);
+        $this->assertSame(2, $silver->fresh()->sold);
+        $this->assertEquals(2 * ($silver->price - $reguler->price), $new->orderItem->order->total);
+
+        $this->postJson(route('eo.scan.check'), ['code' => $old->qr_token])
+            ->assertJsonPath('result', 'valid')->assertJsonPath('ticket.quantity', 3);
+        $this->postJson(route('eo.scan.check'), ['code' => $old->qr_token])->assertJsonPath('result', 'used');
     }
 
     public function test_saving_an_active_eo_does_not_revive_disabled_staff(): void
@@ -61,7 +83,7 @@ class BugFixRegressionTest extends TestCase
         $admin = $this->user(User::ROLE_ADMIN, 'admin@test.id');
 
         $this->actingAs($admin)->put(route('admin.eo-accounts.update', $eo), [
-            'name' => 'EO', 'organization_name' => 'Org', 'email' => $eo->email, 'commission_rate' => 5, 'is_active' => 1,
+            'name' => 'EO', 'organization_name' => 'Org', 'email' => $eo->email, 'platform_fee_rate' => 5, 'is_active' => 1,
         ])->assertSessionHasNoErrors();
 
         $this->assertFalse($staff->fresh()->is_active);
@@ -80,7 +102,8 @@ class BugFixRegressionTest extends TestCase
         $this->post(route('admin.orders.resend', $order))->assertSessionHasNoErrors();
 
         $this->assertSame(Order::SENT, $order->fresh()->status);
-        $this->assertSame(2, Ticket::count());
+        $this->assertSame(1, Ticket::count());
+        $this->assertSame(2, Ticket::first()->quantity);
     }
 
     public function test_one_broken_order_does_not_block_other_orders_from_expiring(): void

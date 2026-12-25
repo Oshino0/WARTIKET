@@ -58,7 +58,7 @@
         <ul class="mt-4 space-y-2 text-sm text-emerald-900">
           @foreach ($order->items as $item)
             @foreach ($item->tickets as $ticket)
-              <li>{{ $ticket->ticket_code }}</li>
+              <li>{{ $ticket->ticket_code }} · {{ $ticket->quantity }} orang</li>
             @endforeach
           @endforeach
         </ul>

@@ -111,7 +111,7 @@ class ScanService
 
         $ticket->load('checkins');
 
-        return $this->respond($operator, $ticket, self::VALID, 'Valid – Silakan Masuk', 'Check-in berhasil pukul '.$now->format('H:i').'.', $device, $this->describe($ticket));
+        return $this->respond($operator, $ticket, self::VALID, 'Valid – Silakan Masuk', $ticket->quantity.' orang masuk. Check-in pukul '.$now->format('H:i').'.', $device, $this->describe($ticket));
     }
 
     /**
@@ -173,6 +173,7 @@ class ScanService
 
         return [
             'code' => $ticket->ticket_code,
+            'quantity' => $ticket->quantity,
             'buyer' => $order->buyer_name ?? $order->user?->name,
             'event' => $item->product_name_snapshot,
             'type' => $item->ticket_type_name_snapshot,

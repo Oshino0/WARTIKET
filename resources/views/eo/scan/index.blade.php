@@ -82,7 +82,7 @@
         var t = r.ticket;
         if (t) {
           detail.classList.remove('hidden');
-          detail.innerHTML = [['Pemesan', t.buyer], ['Event', t.event], ['Tiket', t.type], ['Berlaku', t.valid_for], ['Sumber', t.source]]
+          detail.innerHTML = [['Pemesan', t.buyer], ['Event', t.event], ['Tiket', t.type], ['Jumlah', (t.quantity || 1) + ' orang'], ['Berlaku', t.valid_for], ['Sumber', t.source]]
             .map(function (p) { return '<div class="flex justify-between gap-4"><dt class="text-gray-500">' + p[0] + '</dt><dd class="text-right font-medium">' + esc(p[1]) + '</dd></div>'; }).join('')
             + (t.history && t.history.length ? '<div class="pt-1 text-xs text-gray-500">' + t.history.map(esc).join(' • ') + '</div>' : '');
         } else { detail.classList.add('hidden'); detail.innerHTML = ''; }
@@ -92,7 +92,7 @@
         li.textContent = new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'}) + ' • ' + r.title + (t ? ' • ' + t.code : '');
         log.prepend(li); while (log.children.length > 12) log.lastChild.remove();
 
-        if (r.result === 'valid') { count.textContent = (parseInt(count.textContent, 10) || 0) + 1; beep([880, 1320]); if (navigator.vibrate) navigator.vibrate(80); }
+        if (r.result === 'valid') { count.textContent = (parseInt(count.textContent, 10) || 0) + ((t && t.quantity) || 1); beep([880, 1320]); if (navigator.vibrate) navigator.vibrate(80); }
         else { beep(r.result === 'wrong_day' ? [440, 440] : [220, 180, 220]); if (navigator.vibrate) navigator.vibrate([150, 80, 150]); }
       }
 
@@ -203,13 +203,13 @@
         if (!rec) {
           return { result: 'invalid', title: 'Tidak Valid (Offline)', message: 'Kode tidak ada di daftar tiket hari ini: salah hari, belum lunas, atau bukan event ini.', ticket: null };
         }
-        var info = { code: rec.c, buyer: rec.b, event: rec.e, type: rec.y, valid_for: rec.v, source: rec.s + ' • offline', history: [] };
+        var info = { code: rec.c, quantity: rec.q || 1, buyer: rec.b, event: rec.e, type: rec.y, valid_for: rec.v, source: rec.s + ' • offline', history: [] };
         if (rec.u) return { result: 'used', title: 'Tiket Sudah Dipakai', message: 'Tiket Sudah Dipakai pada pukul ' + rec.u + '.', ticket: info };
 
         var now = new Date(), hm = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
         rec.u = hm; await putLocal(rec);
         await run('queue', 'readwrite', function (st) { st.add({ code: rec.t, at: now.toISOString(), hm: hm }); });
-        return { result: 'valid', title: 'Valid – Silakan Masuk', message: 'Check-in offline pukul ' + hm + '. Akan disinkronkan saat online.', ticket: info };
+        return { result: 'valid', title: 'Valid – Silakan Masuk', message: (rec.q || 1) + ' orang masuk. Check-in offline pukul ' + hm + '. Akan disinkronkan saat online.', ticket: info };
       }
 
       async function markLocalUsed(ticketCode) {

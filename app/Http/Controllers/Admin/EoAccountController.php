@@ -20,7 +20,7 @@ class EoAccountController extends Controller
 
     public function create()
     {
-        return view('admin.eo-accounts.form', ['eo' => new User(['is_active' => true, 'commission_rate' => 0])]);
+        return view('admin.eo-accounts.form', ['eo' => new User(['is_active' => true, 'platform_fee_rate' => 0])]);
     }
 
     public function store(Request $request)
@@ -58,20 +58,6 @@ class EoAccountController extends Controller
         return redirect()->route('admin.eo-accounts.index')->with('status', 'Akun EO disimpan.');
     }
 
-    public function storePayout(Request $request, User $eoAccount)
-    {
-        abort_unless($eoAccount->isEo(), 404);
-        $data = $request->validate([
-            'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'paid_at' => ['required', 'date'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
-        $payout = $eoAccount->payouts()->create($data + ['created_by' => $request->user()->id]);
-        AuditLog::record('eo.payout_recorded', $payout, ['eo_id' => $eoAccount->id, 'amount' => $payout->amount]);
-
-        return back()->with('status', 'Pencairan dana dicatat.');
-    }
-
     private function validated(Request $request, ?User $eo): array
     {
         $data = $request->validate([
@@ -80,7 +66,7 @@ class EoAccountController extends Controller
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($eo?->id)],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => [$eo ? 'nullable' : 'required', 'string', 'min:8'],
-            'commission_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'platform_fee_rate' => ['required', 'numeric', 'min:0', 'max:100'],
         ]);
         $data['is_active'] = $request->boolean('is_active');
 

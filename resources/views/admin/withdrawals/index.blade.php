@@ -53,7 +53,7 @@
                 <p class="mb-2 text-xs text-amber-700">Periksa referensi lama terlebih dahulu; jangan transfer ulang jika sudah diproses.</p>
                 <form action="{{ route('admin.withdrawals.complete', $withdrawal) }}" method="POST" class="space-y-2">
                   @csrf
-                  <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Hasil verifikasi payout lama" required>
+                  <input class="input w-full" name="admin_note" maxlength="1000" placeholder="Hasil verifikasi transfer lama" required>
                   <button class="btn btn-primary" type="submit">Tandai sudah dibayar</button>
                 </form>
                 <form action="{{ route('admin.withdrawals.reject', $withdrawal) }}" method="POST" class="mt-4 space-y-2">

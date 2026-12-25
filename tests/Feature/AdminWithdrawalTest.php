@@ -91,7 +91,7 @@ class AdminWithdrawalTest extends TestCase
             'subtotal' => 100000,
             'admin_fee' => 2500,
             'total' => 102500,
-            'commission_rate' => 10,
+            'platform_fee_rate' => 10,
             'status' => Order::SENT,
         ]);
         $payment = Payment::create([
@@ -127,7 +127,7 @@ class AdminWithdrawalTest extends TestCase
             'role' => $role,
             'is_active' => true,
             'organization_name' => $role === User::ROLE_EO ? 'EO Contoh' : null,
-            'commission_rate' => 10,
+            'platform_fee_rate' => 10,
         ]);
     }
 }

@@ -10,13 +10,9 @@ class Order extends Model
 {
     public const PENDING = 'pending';
 
-    public const PENDING_VERIFICATION = 'pending_verification';
-
     public const PAID = 'paid';
 
     public const SENT = 'sent';
-
-    public const REJECTED = 'rejected';
 
     public const EXPIRED = 'expired';
 
@@ -32,10 +28,8 @@ class Order extends Model
 
     public const LABELS = [
         self::PENDING => 'Menunggu pembayaran',
-        self::PENDING_VERIFICATION => 'Menunggu verifikasi',
         self::PAID => 'Dibayar',
         self::SENT => 'Tiket terkirim',
-        self::REJECTED => 'Ditolak',
         self::EXPIRED => 'Kedaluwarsa',
         self::CANCELLED => 'Dibatalkan',
         self::REFUNDED => 'Dana dikembalikan',
@@ -43,7 +37,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'order_number', 'user_id', 'eo_id', 'source', 'sold_by', 'commission_rate', 'buyer_name', 'buyer_email', 'buyer_phone',
+        'order_number', 'user_id', 'eo_id', 'source', 'sold_by', 'platform_fee_rate', 'buyer_name', 'buyer_email', 'buyer_phone',
         'subtotal', 'admin_fee', 'total', 'status', 'expires_at',
     ];
 
@@ -51,7 +45,7 @@ class Order extends Model
         'subtotal' => 'decimal:2',
         'admin_fee' => 'decimal:2',
         'total' => 'decimal:2',
-        'commission_rate' => 'decimal:2',
+        'platform_fee_rate' => 'decimal:2',
         'expires_at' => 'datetime',
     ];
 
@@ -85,6 +79,31 @@ class Order extends Model
         return $this->status === self::PENDING;
     }
 
+    public function platformFee(): float
+    {
+        return round((float) $this->subtotal * (float) $this->platform_fee_rate / 100, 2);
+    }
+
+    public function midtransFee(): float
+    {
+        return round($this->payments->sum(fn (Payment $p) => $p->gatewayFee()), 2);
+    }
+
+    /**
+     * Rincian uang satu pesanan. Untuk admin, gross = total bayar pembeli (termasuk biaya layanan);
+     * untuk EO, gross = harga tiket. Bersih keduanya sama: bagian penjual.
+     */
+    public function money(bool $admin = false): array
+    {
+        $counted = in_array($this->status, self::REVENUE_STATUSES, true);
+        $gross = (float) ($admin ? $this->total : $this->subtotal);
+        $platform = $counted ? $this->platformFee() + ($admin ? (float) $this->admin_fee : 0) : 0.0;
+        $midtrans = $counted ? $this->midtransFee() : 0.0;
+
+        return ['counted' => $counted, 'gross' => $gross, 'platform' => $platform, 'midtrans' => $midtrans,
+            'net' => $counted ? round($gross - $platform - $midtrans, 2) : 0.0];
+    }
+
     public function label(): string
     {
         return self::LABELS[$this->status] ?? $this->status;
@@ -93,8 +112,6 @@ class Order extends Model
     public static function filterLabels(): array
     {
         return array_diff_key(self::LABELS, array_flip([
-            self::PENDING_VERIFICATION,
-            self::REJECTED,
             self::REFUNDED,
         ]));
     }

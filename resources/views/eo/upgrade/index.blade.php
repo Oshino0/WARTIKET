@@ -16,7 +16,7 @@
           @php $item = $t->orderItem; $blocker = $blockers[$t->id]; @endphp
           <li class="flex items-center justify-between gap-4 p-4">
             <div class="min-w-0">
-              <p class="font-mono text-sm font-medium">{{ $t->ticket_code }}</p>
+              <p class="font-mono text-sm font-medium">{{ $t->ticket_code }} · {{ $t->quantity }} orang</p>
               <p class="text-sm">{{ $item->ticket_type_name_snapshot }} • {{ \App\Support\Money::rp($paidValues[$t->id]) }}</p>
               <p class="truncate text-xs text-gray-500">{{ $item->order->buyer_name ?? $item->order->user?->name }}
                 @if ($item->ticketType?->pass_type === 'daily') • {{ $item->ticketType->valid_date?->translatedFormat('d M Y') }}@endif</p>

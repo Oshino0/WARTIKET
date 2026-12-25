@@ -50,6 +50,7 @@ class TicketImage
             'buyer' => (string) ($order->buyer_name ?: $order->user?->name),
             'order' => (string) $order->order_number,
             'code' => (string) $ticket->ticket_code,
+            'qty' => (int) $ticket->quantity,
             'qr_token' => (string) $ticket->qr_token,
         ];
     }
@@ -173,7 +174,8 @@ class TicketImage
         }
         imagecopyresampled($im, $qr, $qrX, $qrY, 0, 0, $qrSize, $qrSize, imagesx($qr), imagesy($qr));
 
-        $hint = 'SCAN DI PINTU MASUK';
+        $qty = (int) ($d['qty'] ?? 1);
+        $hint = $qty > 1 ? 'BERLAKU '.$qty.' ORANG' : 'SCAN DI PINTU MASUK';
         $hw = self::textWidth($hint, self::SANS_BOLD, 17);
         self::textTop($im, 17, $qrX + ($qrSize - $hw) / 2, $qrY + $qrSize + 22, $white, self::SANS_BOLD, $hint);
 

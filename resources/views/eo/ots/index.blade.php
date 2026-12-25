@@ -52,8 +52,7 @@
       <section class="space-y-4 rounded-2xl border border-violet-100 bg-white p-6 lg:col-span-2">
         <h2 class="font-bold">Data pengunjung</h2>
         <x-field label="Nama lengkap" name="buyer_name" required />
-        <x-field label="WhatsApp" name="buyer_phone" type="tel" inputmode="tel" />
-        <x-field label="Email" name="buyer_email" type="email" hint="Isi salah satu: WhatsApp atau email." />
+        <x-field label="WhatsApp" name="buyer_phone" type="tel" inputmode="tel" required />
 
         <fieldset>
           <legend class="mb-1 text-sm font-medium">Pembayaran</legend>
@@ -78,7 +77,7 @@
         <div class="flex items-center justify-between border-t border-violet-100 pt-4">
           <span class="text-gray-500">Total</span><span id="total" class="text-2xl font-bold">Rp 0</span>
         </div>
-        <button id="pay-btn" class="btn btn-primary w-full" disabled>Bayar &amp; terbitkan tiket</button>
+        <button id="pay-btn" class="btn btn-primary w-full" disabled>Terima pembayaran &amp; cetak tiket</button>
       </section>
     </form>
 

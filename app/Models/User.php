@@ -17,7 +17,7 @@ class User extends Authenticatable
     public const ROLE_EO = 'eo';
     public const ROLE_EO_STAFF = 'eo_staff';
 
-    protected $fillable = ['name', 'email', 'password', 'phone', 'role', 'is_active', 'eo_id', 'organization_name', 'commission_rate'];
+    protected $fillable = ['name', 'email', 'password', 'phone', 'role', 'is_active', 'eo_id', 'organization_name', 'platform_fee_rate'];
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -62,11 +62,6 @@ class User extends Authenticatable
             self::ROLE_EO_STAFF => $this->eo_id,
             default => null,
         };
-    }
-
-    public function payouts(): HasMany
-    {
-        return $this->hasMany(EoPayout::class, 'eo_id');
     }
 
     public function staff(): HasMany

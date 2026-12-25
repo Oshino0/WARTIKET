@@ -47,6 +47,7 @@ class UpgradeController extends Controller
         $ticket = $this->owned($ticket);
         $data = $request->validate([
             'target_type_id' => ['required', 'integer'],
+            'quantity' => ['nullable', 'integer', 'min:1'],
             'payment_method' => ['required', Rule::in(array_keys(OtsService::METHODS))],
             'cash_received' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
         ], ['target_type_id.required' => 'Pilih tiket tujuan.']);
@@ -54,6 +55,7 @@ class UpgradeController extends Controller
         $result = $upgrades->upgrade(
             $request->user(), $ticket->id, (int) $data['target_type_id'], $data['payment_method'],
             isset($data['cash_received']) ? (float) $data['cash_received'] : null, $ots,
+            isset($data['quantity']) ? (int) $data['quantity'] : null,
         );
 
         $notice = match ($result['email']) {
@@ -62,7 +64,7 @@ class UpgradeController extends Controller
             default => '',
         };
 
-        return redirect()->route('eo.ots.receipt', $result['order'])->with('status', 'Upgrade berhasil. Tiket lama dinonaktifkan.'.$notice);
+        return redirect()->route('eo.ots.receipt', $result['order'])->with('status', ($result['old']->status === 'upgraded' ? 'Upgrade berhasil. Tiket lama dinonaktifkan.' : 'Upgrade berhasil. Tiket lama sekarang untuk '.$result['old']->quantity.' orang.').$notice);
     }
 
     private function owned(Ticket $ticket): Ticket

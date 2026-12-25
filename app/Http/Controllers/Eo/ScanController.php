@@ -41,7 +41,7 @@ class ScanController extends Controller
             });
 
         return view('eo.scan.index', [
-            'todayCount' => $countQuery->count(),
+            'todayCount' => (int) $countQuery->join('tickets', 'tickets.id', '=', 'ticket_checkins.ticket_id')->sum('tickets.quantity'),
         ]);
     }
 
@@ -82,7 +82,7 @@ class ScanController extends Controller
             ->orderBy('tickets.id')
             ->limit(self::MANIFEST_PAGE)
             ->get([
-                'tickets.id', 'tickets.qr_token', 'tickets.ticket_code',
+                'tickets.id', 'tickets.qr_token', 'tickets.ticket_code', 'tickets.quantity',
                 'orders.buyer_name', 'users.name as user_name', 'orders.source',
                 'order_items.product_name_snapshot', 'order_items.ticket_type_name_snapshot',
                 'ticket_types.pass_type', 'ticket_checkins.checked_in_at as used_at',
@@ -93,6 +93,7 @@ class ScanController extends Controller
             'tickets' => $rows->map(fn ($r) => [
                 't' => $r->qr_token,
                 'c' => $r->ticket_code,
+                'q' => (int) $r->quantity,
                 'b' => $r->buyer_name ?? $r->user_name,
                 'e' => $r->product_name_snapshot,
                 'y' => $r->ticket_type_name_snapshot,

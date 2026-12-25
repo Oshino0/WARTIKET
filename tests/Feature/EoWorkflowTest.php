@@ -21,7 +21,7 @@ class EoWorkflowTest extends TestCase
     {
         return User::create([
             'name' => 'EO '.$email, 'email' => $email, 'password' => 'password', 'role' => User::ROLE_EO,
-            'is_active' => true, 'organization_name' => 'Org '.$email, 'commission_rate' => $rate,
+            'is_active' => true, 'organization_name' => 'Org '.$email, 'platform_fee_rate' => $rate,
         ]);
     }
 
@@ -79,7 +79,7 @@ class EoWorkflowTest extends TestCase
         $eo = $this->eo();
         $staff = $this->staff($eo);
 
-        foreach (['eo.products.index', 'eo.orders.index', 'eo.payments.index', 'eo.staff.index', 'eo.categories.index'] as $route) {
+        foreach (['eo.products.index', 'eo.orders.index', 'eo.staff.index', 'eo.categories.index'] as $route) {
             $this->actingAs($staff)->get(route($route))->assertForbidden();
         }
         foreach (['eo.dashboard', 'eo.ots.index', 'eo.scan.index', 'eo.upgrade.index'] as $route) {
@@ -98,9 +98,10 @@ class EoWorkflowTest extends TestCase
         $this->assertSame('ots', $order->source);
         $this->assertSame($eo->id, $order->eo_id);
         $this->assertEquals(200000, $order->total);
-        $this->assertEquals(10, $order->commission_rate);
+        $this->assertEquals(10, $order->platform_fee_rate);
         $this->assertSame(2, $reguler->fresh()->sold);
-        $this->assertCount(2, Ticket::all());
+        $this->assertCount(1, Ticket::all());
+        $this->assertSame(2, Ticket::first()->quantity);
         $this->assertEquals(200000, $order->payments()->firstOrFail()->amount);
         $this->actingAs($eo)->get(route('eo.orders.index'))
             ->assertOk()
@@ -236,13 +237,13 @@ class EoWorkflowTest extends TestCase
         $this->sell($eo, $reguler);
         $this->actingAs($eo)->post(route('eo.upgrade.store', Ticket::firstOrFail()), ['target_type_id' => $vip->id, 'payment_method' => 'cash']);
 
-        $eo->update(['commission_rate' => 50]); // later change must not rewrite history
-        $sum = EoReport::summary($eo->id);
+        $eo->update(['platform_fee_rate' => 50]); // later change must not rewrite history
+        $sum = \App\Services\RevenueReport::totals($eo->id);
 
         $this->assertEquals(250000, $sum['gross'], 'old price + upgrade difference = new price');
-        $this->assertEquals(25000, $sum['commission']);
+        $this->assertEquals(25000, $sum['platform']);
         $this->assertEquals(225000, $sum['net']);
-        $this->actingAs($eo)->get(route('eo.payments.index'))->assertOk()->assertSee('Rp 250.000');
+        $this->actingAs($eo)->get(route('eo.dashboard'))->assertOk()->assertSee('Rp 250.000');
     }
 
     public function test_offline_manifest_and_sync_are_scoped_and_idempotent(): void

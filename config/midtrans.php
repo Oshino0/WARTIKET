@@ -22,4 +22,16 @@ return [
         : 'https://app.sandbox.midtrans.com/snap/snap.js',
 
     'timeout' => 20,
+
+    // Estimasi fee per payment_type. Cocokkan dengan tarif di kontrak/MAP akun Anda.
+    // vat = PPN 11% ditambahkan di atas tarif.
+    'fees' => [
+        'bank_transfer' => ['flat' => 4000, 'percent' => 0, 'vat' => true],
+        'echannel' => ['flat' => 4000, 'percent' => 0, 'vat' => true],
+        'qris' => ['flat' => 0, 'percent' => 0.7, 'vat' => false],
+        'gopay' => ['flat' => 0, 'percent' => 2, 'vat' => false],
+        'shopeepay' => ['flat' => 0, 'percent' => 2, 'vat' => false],
+        'credit_card' => ['flat' => 2000, 'percent' => 2.9, 'vat' => true],
+        'cstore' => ['flat' => 5000, 'percent' => 0, 'vat' => true],
+    ],
 ];

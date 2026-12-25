@@ -16,8 +16,10 @@ class OrderController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
 
-        $orders = Order::with(['user', 'items'])
+        $orders = Order::with(['user', 'items', 'payments.withdrawals'])
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->query('source'), fn ($q, $s) => $q->where('source', $s))
+            ->when($request->boolean('review'), fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('needs_review', true)))
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($matches) use ($search): void {
                     $matches->where('order_number', 'like', "%$search%")

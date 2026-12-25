@@ -33,26 +33,28 @@ class OrderVerificationService
             $sequence = Ticket::whereIn('order_item_id', $items->pluck('id'))->count();
 
             foreach ($items as $item) {
-                $existing = $item->tickets()->count();
-
-                for ($i = $existing; $i < $item->quantity; $i++) {
-                    do {
-                        $sequence++;
-                        $ticketCode = $lockedOrder->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT).'-'.Str::upper(Str::random(6));
-                    } while (Ticket::where('ticket_code', $ticketCode)->exists());
-
-                    Ticket::create([
-                        'order_item_id' => $item->id,
-                        'ticket_code' => $ticketCode,
-                        'qr_token' => Str::random(48),
-                    ]);
+                // Satu tiket per tier. Item yang sudah punya tiket tidak diterbitkan ulang.
+                if ($item->tickets()->exists()) {
+                    continue;
                 }
+
+                do {
+                    $sequence++;
+                    $ticketCode = $lockedOrder->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT).'-'.Str::upper(Str::random(6));
+                } while (Ticket::where('ticket_code', $ticketCode)->exists());
+
+                Ticket::create([
+                    'order_item_id' => $item->id,
+                    'quantity' => $item->quantity,
+                    'ticket_code' => $ticketCode,
+                    'qr_token' => Str::random(48),
+                ]);
             }
 
             $lockedOrder->load(['items.tickets', 'items.ticketType.product', 'user']);
             $recipient = $lockedOrder->buyer_email ?: $lockedOrder->user?->email;
 
-            if (blank($recipient) || $lockedOrder->items->flatMap(fn ($item) => $item->tickets)->count() !== $items->sum('quantity')) {
+            if (blank($recipient) || $lockedOrder->items->contains(fn ($item) => $item->tickets->isEmpty())) {
                 throw new RuntimeException('Paid order is missing a buyer email or one or more tickets.');
             }
 

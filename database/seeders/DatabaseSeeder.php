@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
         ]);
         $eo = User::updateOrCreate(['email' => 'eo@tixora.test'], [
             'name' => 'Admin EO Demo', 'password' => 'password', 'role' => User::ROLE_EO, 'is_active' => true,
-            'organization_name' => 'Demo Entertainment', 'commission_rate' => 5,
+            'organization_name' => 'Demo Entertainment', 'platform_fee_rate' => 5,
         ]);
         User::updateOrCreate(['email' => 'staf-eo@tixora.test'], [
             'name' => 'Staf Gate Demo', 'password' => 'password', 'role' => User::ROLE_EO_STAFF, 'is_active' => true, 'eo_id' => $eo->id,

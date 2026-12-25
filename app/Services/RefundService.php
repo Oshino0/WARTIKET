@@ -30,7 +30,8 @@ class RefundService
             $items = $order->items()->orderBy('ticket_type_id')->get();
             $tickets = Ticket::with('checkins')->whereIn('order_item_id', $items->pluck('id'))->lockForUpdate()->get();
 
-            if ($tickets->contains(fn (Ticket $t) => $t->status !== 'valid' || $t->checkins->isNotEmpty())) {
+            if ($tickets->contains(fn (Ticket $t) => $t->status !== 'valid' || $t->checkins->isNotEmpty())
+                || Ticket::whereIn('upgraded_from_id', $tickets->modelKeys())->exists()) {
                 $this->fail('Ada tiket yang sudah dipakai atau di-upgrade. Refund harus ditangani manual.');
             }
 

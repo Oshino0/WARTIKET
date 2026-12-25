@@ -13,36 +13,15 @@
         <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
       @endforeach
     </select>
+    <select name="source" class="input max-w-[12rem]" aria-label="Sumber">
+      <option value="">Semua sumber</option>
+      @foreach (['online' => 'Online', 'ots' => 'OTS', 'upgrade' => 'Upgrade'] as $value => $label)
+        <option value="{{ $value }}" @selected(request('source') === $value)>{{ $label }}</option>
+      @endforeach
+    </select>
+    <label class="flex items-center gap-2"><input type="checkbox" name="review" value="1" @checked(request()->boolean('review'))> Perlu ditinjau</label>
     <button class="btn btn-ghost">Filter</button>
   </form>
 
-  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
-    <table class="w-full min-w-[48rem]">
-      <thead class="bg-brand-surface"><tr><th class="th">Pesanan</th><th class="th">Pembeli</th><th class="th">Tiket</th><th class="th text-right">Total</th><th class="th">Dibuat</th><th class="th">Status</th><th class="th"></th></tr></thead>
-      <tbody class="divide-y divide-violet-100">
-        @forelse ($orders as $order)
-          <tr>
-            <td class="td font-medium"><a href="{{ route('admin.orders.show', $order) }}" class="hover:text-brand">{{ $order->order_number }}</a></td>
-            <td class="td">{{ $order->buyer_name ?? $order->user?->name }}<br><span class="text-xs text-gray-500">{{ $order->buyer_email ?? $order->user?->email }}</span><br><span class="text-xs text-gray-500">{{ $order->buyer_phone ?? $order->user?->phone }}</span></td>
-            <td class="td">
-              <div class="space-y-1">
-                @forelse ($order->items as $item)
-                  <div><span class="font-medium">{{ $item->ticket_type_name_snapshot }}</span><span class="text-gray-500"> × {{ $item->quantity }}</span></div>
-                @empty
-                  <span class="text-gray-400">–</span>
-                @endforelse
-              </div>
-            </td>
-            <td class="td text-right">{{ \App\Support\Money::rp($order->total) }}</td>
-            <td class="td text-gray-500">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</td>
-            <td class="td"><x-status-badge :order="$order" /></td>
-            <td class="td text-right"><a href="{{ route('admin.orders.show', $order) }}" class="btn btn-ghost !py-1">Detail</a></td>
-          </tr>
-        @empty
-          <tr><td class="td text-center text-gray-500" colspan="7">Tidak ada pesanan.</td></tr>
-        @endforelse
-      </tbody>
-    </table>
-  </div>
-  <div class="mt-4">{{ $orders->links() }}</div>
+  @include('partials.orders-table', ['admin' => true])
 @endsection

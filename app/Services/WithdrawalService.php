@@ -15,7 +15,7 @@ class WithdrawalService
 {
     public function quote(int $eoId): array
     {
-        $payments = $this->eligiblePayments($eoId)->with('order')->get();
+        $payments = $this->eligiblePayments($eoId)->with('order.payments')->get();
         $eligible = round($payments->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order)), 2);
 
         return [
@@ -32,7 +32,7 @@ class WithdrawalService
             abort_unless($eo->isEo(), 403);
 
             $payments = $this->eligiblePayments($eo->id)
-                ->with('order')
+                ->with('order.payments')
                 ->orderBy('payments.id')
                 ->lockForUpdate()
                 ->get();
@@ -74,15 +74,12 @@ class WithdrawalService
     }
 
     /**
-     * Money the platform holds for this EO: online net, minus commission owed on sales the EO
-     * collected itself (on the spot, upgrades), minus what was already paid out or requested.
+     * Saldo withdraw hanya dari penjualan online. Uang OTS dan upgrade sudah dipegang EO,
+     * jadi fee platform-nya ditagih terpisah (lihat dashboard admin), tidak dipotong di sini.
      */
     private function available(int $eoId, float $onlineNet): float
     {
-        $offlineCommission = EoReport::summary($eoId)['commission']
-            - EoReport::summary($eoId, null, null, 'online')['commission'];
-
-        return max(0, round($onlineNet - $offlineCommission - EoReport::paidOut($eoId), 2));
+        return max(0, round($onlineNet - EoReport::paidOut($eoId), 2));
     }
 
     private function eligiblePayments(int $eoId)
@@ -96,8 +93,6 @@ class WithdrawalService
 
     private function netOrderAmount(Order $order): float
     {
-        $commission = round((float) $order->subtotal * (float) $order->commission_rate / 100, 2);
-
-        return round((float) $order->subtotal - $commission, 2);
+        return round((float) $order->subtotal - $order->platformFee() - $order->midtransFee(), 2);
     }
 }

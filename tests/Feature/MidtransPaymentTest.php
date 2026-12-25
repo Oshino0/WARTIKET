@@ -168,7 +168,7 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame('mt-trx-1', $payment->fresh()->transaction_id);
         $this->assertSame(2, $type->fresh()->sold);
         $this->assertSame(0, $type->fresh()->reserved);
-        $this->assertDatabaseCount('tickets', 2);
+        $this->assertDatabaseCount('tickets', 1);
         Mail::assertSent(GuestOrderTickets::class, 1);
     }
 

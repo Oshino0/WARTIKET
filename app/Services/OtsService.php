@@ -23,9 +23,9 @@ use Throwable;
  */
 class OtsService
 {
-    public const METHODS = ['cash' => 'Tunai', 'qris' => 'QRIS', 'edc' => 'EDC / Transfer'];
+    public const METHODS = ['cash' => 'Tunai', 'qris' => 'QRIS'];
 
-    /** @return array{order: Order, email: string} email = sent | failed | none */
+    /** @return array{order: Order} Tiket OTS dicetak di tempat, tidak dikirim email. */
     public function sell(User $operator, array $quantities, array $buyer, string $method, bool $autoCheckIn, ?float $cashReceived = null): array
     {
         $eoId = $operator->ownerEoId();
@@ -95,7 +95,7 @@ class OtsService
                 'subtotal' => $subtotal,
                 'admin_fee' => 0,
                 'total' => $subtotal,
-                'commission_rate' => (float) User::whereKey($eoId)->value('commission_rate'),
+                'platform_fee_rate' => (float) User::whereKey($eoId)->value('platform_fee_rate'),
                 'status' => Order::SENT, // tickets are issued on the spot
             ]);
 
@@ -114,14 +114,13 @@ class OtsService
 
                 $type->increment('sold', $qty);
 
-                for ($i = 0; $i < $qty; $i++) {
-                    $sequence++;
-                    $tickets[] = [Ticket::create([
-                        'order_item_id' => $item->id,
-                        'ticket_code' => $order->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT).'-'.Str::upper(Str::random(6)),
-                        'qr_token' => Str::random(48),
-                    ]), $type];
-                }
+                $sequence++;
+                $tickets[] = [Ticket::create([
+                    'order_item_id' => $item->id,
+                    'quantity' => $qty,
+                    'ticket_code' => $order->order_number.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT).'-'.Str::upper(Str::random(6)),
+                    'qr_token' => Str::random(48),
+                ]), $type];
             }
 
             Payment::create([
@@ -151,7 +150,7 @@ class OtsService
             return $order;
         });
 
-        return ['order' => $order, 'email' => $this->sendEmail($order)];
+        return ['order' => $order];
     }
 
     /** Best effort: a failing mail server must never undo a sale that already took cash. */

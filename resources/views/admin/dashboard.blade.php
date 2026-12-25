@@ -1,41 +1,37 @@
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 @section('content')
+  @php $rp = fn ($v) => \App\Support\Money::rp($v); @endphp
   <h1 class="text-2xl font-bold">Dashboard</h1>
+  @if ($review)
+    <a href="{{ route('admin.orders.index', ['review' => 1]) }}" class="mt-4 block rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{{ $review }} pembayaran perlu ditinjau</a>
+  @endif
+  @include('partials.revenue', ['admin' => true])
 
-  <dl class="mt-6 grid gap-px overflow-hidden rounded-2xl border border-violet-100 bg-violet-100 sm:grid-cols-4 lg:grid-cols-7">
-    @foreach ([
-      ['Omzet (dibayar)', \App\Support\Money::rp($stats['revenue'])],
-      ['Total pesanan', number_format($stats['orders'], 0, ',', '.')],
-      ['Menunggu bayar', number_format($stats['pending'], 0, ',', '.')],
-      ['Tiket terjual', number_format($stats['tickets_sold'], 0, ',', '.')],
-      ['Tiket dicadangkan', number_format($stats['reserved'], 0, ',', '.')],
-      ['Produk aktif', number_format($stats['products'], 0, ',', '.')],
-      ['Perlu ditinjau', number_format($stats['review'], 0, ',', '.')],
-    ] as [$label, $value])
-      <div class="bg-white p-4">
-        <dt class="text-xs text-gray-500">{{ $label }}</dt>
-        <dd class="mt-1 text-xl font-bold">{{ $value }}</dd>
-      </div>
-    @endforeach
-  </dl>
+  <h2 class="mt-10 text-lg font-bold">Fee OTS belum dibayar: {{ $rp(array_sum($unpaid)) }}</h2>
+  <p class="mt-1 text-sm text-gray-500">Seluruh waktu, termasuk upgrade. Tandai lunas setelah uang dari EO diterima.</p>
+  <ul class="mt-4 max-w-3xl divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white">
+    @forelse ($unpaid as $id => $fee)
+      <li class="flex flex-wrap items-center justify-between gap-4 p-4">
+        <span>{{ $eos[$id]->organization_name ?: $eos[$id]->name }} <strong class="ml-2">{{ $rp($fee) }}</strong></span>
+        <form method="POST" action="{{ route('admin.eo-accounts.fees.store', $id) }}" class="flex flex-wrap gap-2" onsubmit="return confirm('Tandai lunas {{ $rp($fee) }}?')">
+          @csrf
+          <input type="hidden" name="amount" value="{{ $fee }}">
+          <input name="note" class="input max-w-[14rem]" maxlength="255" placeholder="Catatan (opsional)" aria-label="Catatan">
+          <button class="btn btn-primary">Tandai lunas</button>
+        </form>
+      </li>
+    @empty
+      <li class="p-4 text-sm text-gray-500">Tidak ada tagihan.</li>
+    @endforelse
+  </ul>
 
-  <h2 class="mt-10 text-lg font-bold">Pesanan terbaru</h2>
-  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
-    <table class="w-full min-w-[32rem]">
-      <thead class="bg-brand-surface"><tr><th class="th">Pesanan</th><th class="th">Pembeli</th><th class="th text-right">Total</th><th class="th">Status</th></tr></thead>
-      <tbody class="divide-y divide-violet-100">
-        @forelse ($recent as $order)
-          <tr>
-            <td class="td font-medium"><a href="{{ route('admin.orders.show', $order) }}" class="hover:text-brand">{{ $order->order_number }}</a></td>
-            <td class="td">{{ $order->buyer_name ?? $order->user?->name }}</td>
-            <td class="td text-right">{{ \App\Support\Money::rp($order->total) }}</td>
-            <td class="td"><x-status-badge :order="$order" /></td>
-          </tr>
-        @empty
-          <tr><td class="td text-center text-gray-500" colspan="4">Belum ada pesanan.</td></tr>
-        @endforelse
-      </tbody>
-    </table>
-  </div>
+  @if ($settlements->isNotEmpty())
+    <h2 class="mt-10 text-lg font-bold">Riwayat pelunasan</h2>
+    <ul class="mt-4 max-w-3xl divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white text-sm">
+      @foreach ($settlements as $s)
+        <li class="flex justify-between gap-4 p-4"><span>{{ $s->created_at->translatedFormat('d M Y, H:i') }} · {{ $s->eo->organization_name ?: $s->eo->name }} {{ $s->note }}</span><strong>{{ $rp($s->amount) }}</strong></li>
+      @endforeach
+    </ul>
+  @endif
 @endsection

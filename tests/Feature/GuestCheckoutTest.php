@@ -142,7 +142,7 @@ class GuestCheckoutTest extends TestCase
         event(new OrderPaid($order));
 
         $this->assertSame(Order::SENT, $order->fresh()->status);
-        $this->assertDatabaseCount('tickets', 2);
+        $this->assertDatabaseCount('tickets', 1);
         $this->assertSame(0, $type->fresh()->sold);
         $this->assertSame(2, $type->fresh()->reserved);
 
@@ -178,7 +178,7 @@ class GuestCheckoutTest extends TestCase
             ->assertSessionHas('status', 'E-tiket berhasil dikirim ulang.');
 
         Mail::assertSent(GuestOrderTickets::class, 2);
-        $this->assertDatabaseCount('tickets', 2);
+        $this->assertDatabaseCount('tickets', 1);
     }
 
     public function test_paid_order_is_not_marked_sent_when_log_transport_is_active(): void

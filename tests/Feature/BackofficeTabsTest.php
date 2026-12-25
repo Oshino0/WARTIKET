@@ -90,22 +90,11 @@ class BackofficeTabsTest extends TestCase
             ->assertDontSee('<option value="refunded"', false)
             ->assertSee('<option value="pending"', false);
 
-        $this->get(route('admin.payments.index'))
-            ->assertOk()
-            ->assertDontSee('<option value="refunded"', false)
-            ->assertSee('<option value="processing"', false);
-
         $eo = $this->user(User::ROLE_EO, ['organization_name' => 'Organizer']);
 
         $this->actingAs($eo)->get(route('eo.orders.index'))
             ->assertOk()
-            ->assertDontSee('<option value="pending_verification"', false)
-            ->assertSee('<option value="pending"', false);
-
-        $this->get(route('eo.payments.index'))
-            ->assertOk()
-            ->assertDontSee('<option value="refunded"', false)
-            ->assertSee('<option value="processing"', false);
+            ->assertDontSee('name="status"', false);
     }
 
     public function test_all_admin_and_eo_menu_pages_render(): void
@@ -118,7 +107,6 @@ class BackofficeTabsTest extends TestCase
             'admin.products.index',
             'admin.banners.index',
             'admin.orders.index',
-            'admin.payments.index',
             'admin.withdrawals.index',
             'admin.scan.index',
             'admin.accounts.index',
@@ -136,7 +124,6 @@ class BackofficeTabsTest extends TestCase
             'eo.categories.index',
             'eo.products.index',
             'eo.orders.index',
-            'eo.payments.index',
             'eo.ots.index',
             'eo.scan.index',
             'eo.upgrade.index',

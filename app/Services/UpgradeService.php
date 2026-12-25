@@ -94,13 +94,13 @@ class UpgradeService
     }
 
     /** @return array{order: Order, new: Ticket, old: Ticket, email: string} */
-    public function upgrade(User $operator, int $ticketId, int $targetTypeId, string $method, ?float $cashReceived, OtsService $mailer): array
+    public function upgrade(User $operator, int $ticketId, int $targetTypeId, string $method, ?float $cashReceived, OtsService $mailer, ?int $quantity = null): array
     {
         $eoId = $operator->ownerEoId();
         abort_unless($eoId, 403);
         $today = now()->startOfDay();
 
-        $result = DB::transaction(function () use ($operator, $eoId, $ticketId, $targetTypeId, $method, $cashReceived, $today) {
+        $result = DB::transaction(function () use ($operator, $eoId, $ticketId, $targetTypeId, $method, $cashReceived, $today, $quantity) {
             // Locking the ticket first makes a double-tap or two gates upgrading it at once impossible.
             $old = Ticket::with('orderItem.order')->whereKey($ticketId)->lockForUpdate()->first();
             if (! $old || $old->orderItem?->order?->eo_id !== $eoId) {
@@ -129,12 +129,17 @@ class UpgradeService
             }
 
             $paid = $this->paidValue($old);
-            $diff = round((float) $target->price - $paid, 2);
+            $perPerson = round((float) $target->price - $paid, 2);
+            $qty = $quantity ?? $old->quantity; // kosong = seluruh rombongan
+            if ($qty < 1 || $qty > $old->quantity) {
+                $this->fail('Jumlah orang melebihi isi tiket.');
+            }
+            $diff = round($perPerson * $qty, 2);
             if ($diff <= 0) {
                 $this->fail('Tiket tujuan harus lebih tinggi dari tiket saat ini.');
             }
-            if ($target->available() < 1) {
-                $this->fail('Tiket tujuan sudah habis.');
+            if ($target->available() < $qty) {
+                $this->fail('Sisa tiket tujuan tidak cukup.');
             }
             if ($method === 'cash' && $cashReceived !== null && $cashReceived < $diff) {
                 throw ValidationException::withMessages(['cash_received' => 'Uang diterima kurang dari selisih.']);
@@ -152,7 +157,7 @@ class UpgradeService
                 'subtotal' => $diff,
                 'admin_fee' => 0,
                 'total' => $diff,
-                'commission_rate' => (float) User::whereKey($eoId)->value('commission_rate'),
+                'platform_fee_rate' => (float) User::whereKey($eoId)->value('platform_fee_rate'),
                 'status' => Order::SENT,
             ]);
 
@@ -161,24 +166,26 @@ class UpgradeService
                 'ticket_type_id' => $target->id,
                 'product_name_snapshot' => $oldItem->product_name_snapshot,
                 'ticket_type_name_snapshot' => $target->name, // the new ticket reads "VIP", not "Upgrade ..."
-                'unit_price' => $diff,
-                'quantity' => 1,
+                'unit_price' => $perPerson,
+                'quantity' => $qty,
                 'line_total' => $diff,
             ]);
 
             $new = Ticket::create([
                 'order_item_id' => $item->id,
                 'upgraded_from_id' => $old->id,
+                'quantity' => $qty,
                 'ticket_code' => $order->order_number.'-001-'.Str::upper(Str::random(6)),
                 'qr_token' => Str::random(48),
             ]);
 
             // Old class gets its seat back, new class loses one.
-            $old->update(['status' => 'upgraded']);
+            // Sebagian: tiket lama tetap aktif dengan sisa orang. Semua: tiket lama mati.
+            $old->update($qty === $old->quantity ? ['status' => 'upgraded'] : ['quantity' => $old->quantity - $qty]);
             if ($oldType->sold > 0) {
-                $oldType->decrement('sold');
+                $oldType->decrement('sold', min($qty, $oldType->sold));
             }
-            $target->increment('sold');
+            $target->increment('sold', $qty);
 
             // Already inside today? The upgraded ticket walks straight into the VIP area.
             $in = TicketCheckin::where('ticket_id', $old->id)->whereDate('checkin_date', $today->toDateString())->first();
@@ -213,7 +220,7 @@ class UpgradeService
             ]);
 
             AuditLog::record('ticket.upgraded', $new, [
-                'from_ticket' => $old->ticket_code, 'from_type' => $oldType->name, 'to_type' => $target->name, 'diff' => $diff,
+                'from_ticket' => $old->ticket_code, 'from_type' => $oldType->name, 'to_type' => $target->name, 'quantity' => $qty, 'diff' => $diff,
             ]);
 
             return ['order' => $order, 'new' => $new, 'old' => $old];

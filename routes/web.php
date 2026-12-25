@@ -121,7 +121,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::put('email', [Admin\EmailSettingController::class, 'update'])->name('email.update');
     Route::post('email/reset', [Admin\EmailSettingController::class, 'reset'])->name('email.reset');
     Route::get('email/preview', [Admin\EmailSettingController::class, 'preview'])->name('email.preview');
-    Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
     Route::get('withdrawals', [Admin\WithdrawalController::class, 'index'])->name('withdrawals.index');
     Route::post('withdrawals/{withdrawal}/approve', [Admin\WithdrawalController::class, 'approve'])->name('withdrawals.approve');
     Route::post('withdrawals/{withdrawal}/reject', [Admin\WithdrawalController::class, 'reject'])->name('withdrawals.reject');
@@ -132,7 +131,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureRole::class.':
     Route::resource('accounts', Admin\AccountController::class)->except(['show', 'destroy']);
 
     Route::resource('eo-accounts', Admin\EoAccountController::class)->except(['show', 'destroy']);
-    Route::post('eo-accounts/{eoAccount}/payouts', [Admin\EoAccountController::class, 'storePayout'])->name('eo-accounts.payouts.store');
+    Route::post('eo-accounts/{eoAccount}/fee-settlements', [Admin\FeeSettlementController::class, 'store'])->name('eo-accounts.fees.store');
 
     // Platform admin scan (platform-owned + any EO tickets).
     Route::get('scan', [Eo\ScanController::class, 'index'])->name('scan.index');
@@ -177,7 +176,6 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
         Route::get('orders/export', [Eo\OrderController::class, 'export'])->name('orders.export');
         Route::get('orders', [Eo\OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [Eo\OrderController::class, 'show'])->name('orders.show');
-        Route::get('payments', [Eo\PaymentController::class, 'index'])->name('payments.index');
         Route::post('withdrawals', [Eo\WithdrawalController::class, 'store'])
             ->middleware('throttle:5,1')
             ->name('withdrawals.store');

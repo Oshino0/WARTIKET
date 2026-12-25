@@ -25,6 +25,12 @@
     @else
       <form action="{{ route('eo.upgrade.store', $ticket) }}" method="POST" id="up" class="mt-4 space-y-4">
         @csrf
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">Jumlah orang yang di-upgrade (maks. {{ $ticket->quantity }})</span>
+          <input type="number" name="quantity" id="qty" class="input max-w-[10rem]" min="1" max="{{ $ticket->quantity }}" value="{{ old('quantity', $ticket->quantity) }}" required>
+          <span class="mt-1 block text-xs text-gray-500">Selisih di bawah dihitung per orang.</span>
+          @error('quantity')<span class="block text-sm text-red-600">{{ $message }}</span>@enderror
+        </label>
         <fieldset class="space-y-2">
           <legend class="mb-1 font-semibold">Upgrade ke</legend>
           @foreach ($targets as $t)
@@ -69,7 +75,7 @@
           var due = document.getElementById('due'), go = document.getElementById('go'), cash = document.getElementById('cash_received');
           var change = document.getElementById('change'), box = document.getElementById('cash-box');
           function refresh() {
-            var t = f.querySelector('[name=target_type_id]:checked'), d = t ? parseFloat(t.dataset.diff) : 0;
+            var t = f.querySelector('[name=target_type_id]:checked'), d = t ? parseFloat(t.dataset.diff) * Math.max(1, parseInt(document.getElementById('qty').value, 10) || 1) : 0;
             due.textContent = 'Rp ' + fmt.format(d); go.disabled = !t;
             change.textContent = 'Rp ' + fmt.format(Math.max(0, (parseFloat(cash.value) || 0) - d));
             var m = f.querySelector('[name=payment_method]:checked'); box.hidden = !m || m.value !== 'cash';
