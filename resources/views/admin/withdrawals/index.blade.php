@@ -1,11 +1,19 @@
 @extends('layouts.admin')
 @section('title', 'Withdraw EO')
 @section('content')
-  <h1 class="text-2xl font-bold">Permintaan withdraw EO</h1>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-bold">Permintaan withdraw EO</h1>
+    <a href="{{ route('admin.payments.export', ['tab' => 'withdrawals']) }}" class="btn btn-ghost">Ekspor CSV</a>
+  </div>
+  <nav class="mt-4 flex gap-6 border-b border-violet-100" aria-label="Pembayaran">
+    <a href="{{ route('admin.payments.index') }}" class="tab">Mutasi</a>
+    <a href="{{ route('admin.withdrawals.index') }}" class="tab tab-active" aria-current="page">Daftar withdraw</a>
+  </nav>
   <p class="mt-1 text-sm text-gray-500">Tinjau rekening tujuan. Transfer dana dilakukan manual setelah permintaan disetujui.</p>
 
-  <div class="mt-6 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
-    <table class="w-full min-w-[72rem]">
+  <div data-live="withdrawals">
+  <div class="table-scroll">
+    <table class="w-full min-w-[60rem]">
       <thead class="bg-brand-surface">
         <tr><th class="th">Tanggal</th><th class="th">EO / Pesanan</th><th class="th text-right">Jumlah</th><th class="th">Rekening tujuan</th><th class="th">Status</th><th class="th">Tindakan</th></tr>
       </thead>
@@ -73,4 +81,5 @@
     </table>
   </div>
   <div class="mt-4">{{ $withdrawals->links() }}</div>
+  </div>
 @endsection

@@ -19,19 +19,16 @@ class EoReport
     /** Filter shared by the orders list and its CSV export. */
     public static function filteredOrders(int $eoId, Request $request)
     {
-        $search = trim((string) $request->query('q', ''));
-
         return Order::ownedBy($eoId)
-            ->with(['user', 'items', 'payments'])
+            ->with(['user', 'items.tickets', 'payments'])
             ->whereIn('status', Order::REVENUE_STATUSES)
             ->when(in_array($request->query('source'), ['online', 'ots', 'upgrade'], true), fn ($q) => $q->where('source', $request->query('source')))
+            ->when($request->query('from'), fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($request->query('to'), fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->when($request->query('product_id'), fn ($q, $id) => $q->whereHas('items.ticketType', fn ($t) => $t->withTrashed()->where('product_id', $id)))
             ->when($request->query('day'), fn ($q, $day) => $q->whereHas('items.ticketType', fn ($t) => $t->withTrashed()
                 ->where(fn ($w) => $w->whereDate('valid_date', $day)->orWhere('pass_type', 'full'))))
-            ->when($search !== '', fn ($q) => $q->where(fn ($m) => $m->where('order_number', 'like', "%$search%")
-                ->orWhere('buyer_name', 'like', "%$search%")
-                ->orWhere('buyer_email', 'like', "%$search%")
-                ->orWhere('buyer_phone', 'like', "%$search%")))
+            ->search($request->query('q'))
             ->latest('id');
     }
 }

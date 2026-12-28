@@ -7,6 +7,7 @@ use App\Models\Withdrawal;
 use App\Services\EoReport;
 use App\Services\FeeService;
 use App\Services\RevenueReport;
+use App\Services\Statement;
 use App\Services\WithdrawalService;
 use App\Models\Order;
 use App\Models\Product;
@@ -29,6 +30,7 @@ class DashboardController extends Controller
 
         return view('eo.dashboard', [
             'stats' => true,
+            'chart' => Statement::chart(Statement::summary(Statement::query(request(), $eoId), false)['days'], request()->query('from'), request()->query('to')),
             'totals' => RevenueReport::totals($eoId, request()->query('from'), request()->query('to')),
             'sold' => $typeIds->sum('sold'),
             'withdrawn' => EoReport::paidOut($eoId),

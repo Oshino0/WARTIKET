@@ -11,7 +11,8 @@
     <x-field label="Email (untuk login)" name="email" type="email" :value="$eo->email" required />
     <x-field label="Nomor telepon" name="phone" :value="$eo->phone" />
     <x-field label="Kata sandi" name="password" type="password" :required="! $eo->exists" :hint="$eo->exists ? 'Kosongkan jika tidak diubah.' : 'Minimal 8 karakter.'" />
-    <x-field label="Fee platform (%)" name="platform_fee_rate" type="number" step="0.01" min="0" max="100" :value="$eo->platform_fee_rate" required />
+    <x-field label="Fee platform online (%)" name="platform_fee_rate" type="number" step="0.01" min="0" max="100" :value="$eo->platform_fee_rate" required />
+    <x-field label="Fee platform OTS (%)" name="platform_fee_rate_ots" type="number" step="0.01" min="0" max="100" :value="$eo->platform_fee_rate_ots" required />
     <label class="flex items-center gap-2 text-sm">
       <input type="hidden" name="is_active" value="0">
       <input type="checkbox" name="is_active" value="1" class="rounded border-gray-300 text-brand focus:ring-brand" @checked(old('is_active', $eo->is_active))>

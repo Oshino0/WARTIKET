@@ -54,9 +54,31 @@ class Order extends Model
         return $eoId ? $query->where('orders.eo_id', $eoId) : $query->whereRaw('1 = 0');
     }
 
+    /** Cari di Order ID (termasuk Order ID Midtrans, mis. JT-...-1) dan data pelanggan. */
+    public function scopeSearch($query, mixed $term)
+    {
+        $term = is_string($term) ? trim($term) : '';
+
+        return $query->when($term !== '', fn ($q) => $q->where(function ($m) use ($term): void {
+            $like = "%$term%";
+            $m->where('order_number', 'like', $like)
+                ->orWhere('buyer_name', 'like', $like)
+                ->orWhere('buyer_email', 'like', $like)
+                ->orWhere('buyer_phone', 'like', $like)
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
+                ->orWhereHas('items.tickets', fn ($t) => $t->where('ticket_code', 'like', $like))
+                ->orWhereHas('payments', fn ($p) => $p->where('reference_id', 'like', $like)->orWhere('midtrans_order_id', 'like', $like));
+        }));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function eo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'eo_id');
     }
 
     public function items(): HasMany
@@ -100,8 +122,19 @@ class Order extends Model
         $platform = $counted ? $this->platformFee() + ($admin ? (float) $this->admin_fee : 0) : 0.0;
         $midtrans = $counted ? $this->midtransFee() : 0.0;
 
+        $net = $counted ? round($gross - $platform - $midtrans, 2) : 0.0;
+
         return ['counted' => $counted, 'gross' => $gross, 'platform' => $platform, 'midtrans' => $midtrans,
-            'net' => $counted ? round($gross - $platform - $midtrans, 2) : 0.0];
+            'net' => $net, 'admin_net' => $counted ? $this->adminNet($gross, $platform, $midtrans) : 0.0];
+    }
+
+    /**
+     * Bersih admin. Event EO: fee platform − fee Midtrans.
+     * Event milik platform: tiketnya juga milik admin, jadi gross − fee Midtrans.
+     */
+    public function adminNet(float $gross, float $platform, float $midtrans): float
+    {
+        return round(($this->eo_id ? $platform : $gross) - $midtrans, 2);
     }
 
     public function label(): string

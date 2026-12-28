@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\EoReport;
 use App\Services\FeeService;
 use App\Services\RevenueReport;
+use App\Services\Statement;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -17,6 +18,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         return view('admin.dashboard', [
+            'chart' => Statement::chart(Statement::summary(Statement::query($request), true)['days'], $request->query('from'), $request->query('to')),
             'totals' => RevenueReport::totals(null, $request->query('from'), $request->query('to')),
             'sold' => TicketType::withTrashed()->sum('sold'),
             'withdrawn' => EoReport::paidOut(),

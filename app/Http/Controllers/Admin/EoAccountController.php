@@ -20,7 +20,7 @@ class EoAccountController extends Controller
 
     public function create()
     {
-        return view('admin.eo-accounts.form', ['eo' => new User(['is_active' => true, 'platform_fee_rate' => 0])]);
+        return view('admin.eo-accounts.form', ['eo' => new User(['is_active' => true, 'platform_fee_rate' => 0, 'platform_fee_rate_ots' => 0])]);
     }
 
     public function store(Request $request)
@@ -67,7 +67,10 @@ class EoAccountController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => [$eo ? 'nullable' : 'required', 'string', 'min:8'],
             'platform_fee_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'platform_fee_rate_ots' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
+        // EO baru tanpa fee OTS mengikuti fee online, supaya tidak diam-diam 0%.
+        $data['platform_fee_rate_ots'] ??= $eo ? $eo->platform_fee_rate_ots : $data['platform_fee_rate'];
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;

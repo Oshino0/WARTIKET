@@ -157,7 +157,7 @@ class UpgradeService
                 'subtotal' => $diff,
                 'admin_fee' => 0,
                 'total' => $diff,
-                'platform_fee_rate' => (float) User::whereKey($eoId)->value('platform_fee_rate'),
+                'platform_fee_rate' => (float) User::whereKey($eoId)->value('platform_fee_rate_ots'),
                 'status' => Order::SENT,
             ]);
 

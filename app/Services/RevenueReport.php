@@ -28,9 +28,8 @@ class RevenueReport
                 $t[$key] += $m[$key];
             }
             if ($admin) {
-                // Produk milik platform: seluruh bagian penjual juga milik platform.
-                $t[$order->eo_id ? 'eo_share' : 'platform_net'] += $m['net'];
-                $t['platform_net'] += $m['platform'];
+                $t['eo_share'] += $order->eo_id ? $m['net'] : 0;
+                $t['platform_net'] += $m['admin_net'];
             }
         }
 

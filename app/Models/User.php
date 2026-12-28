@@ -17,7 +17,7 @@ class User extends Authenticatable
     public const ROLE_EO = 'eo';
     public const ROLE_EO_STAFF = 'eo_staff';
 
-    protected $fillable = ['name', 'email', 'password', 'phone', 'role', 'is_active', 'eo_id', 'organization_name', 'platform_fee_rate'];
+    protected $fillable = ['name', 'email', 'password', 'phone', 'role', 'is_active', 'eo_id', 'organization_name', 'platform_fee_rate', 'platform_fee_rate_ots'];
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array

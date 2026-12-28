@@ -114,7 +114,7 @@
 
     <h2 class="mt-10 text-lg font-bold">Penjualan terakhir</h2>
     <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
-      <table class="w-full min-w-[28rem]">
+      <table class="w-full sm:min-w-[28rem]">
         <tbody class="divide-y divide-violet-100">
           @forelse ($recent as $o)
             <tr>

@@ -38,6 +38,49 @@
     .td {
       @apply px-4 py-2 text-sm;
     }
+    .table-scroll {
+      @apply mt-2 max-h-[65vh] max-w-full overflow-auto rounded-2xl border border-violet-100 bg-white;
+    }
+    /* Lebar kolom dibagi lewat <colgroup>, jadi teks panjang membungkus, bukan melebarkan tabel. */
+    .data-table {
+      @apply w-full min-w-[60rem] table-fixed break-words;
+    }
+    .data-table .th, .data-table .td {
+      @apply px-2 align-top;
+    }
+    .plus {
+      @apply text-emerald-700;
+    }
+    .minus {
+      @apply text-red-600;
+    }
+    .sub.plus { @apply text-emerald-700; }
+    .sub.minus { @apply text-red-600; }
+    .sub {
+      @apply block text-xs font-normal text-gray-500;
+    }
+    .data-table thead th {
+      @apply sticky top-0 z-10 bg-brand-surface;
+    }
+    .tab {
+      @apply -mb-px inline-flex items-center border-b-2 border-transparent py-2 text-sm font-semibold text-gray-500 hover:text-brand;
+    }
+    .tab-active {
+      @apply border-brand text-brand-ink;
+    }
+    /* Halaman EO di HP: tabel jadi kartu, filter selebar layar. */
+    @media (max-width: 767px) {
+      .eo .table-scroll { @apply max-h-none overflow-visible rounded-none border-0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+      .eo table.stack { display: block; width: 100%; min-width: 0; }
+      .eo table.stack thead, .eo table.stack colgroup { display: none; }
+      .eo table.stack tbody { display: block; }
+      .eo table.stack tbody > tr { @apply mb-2 block rounded-2xl border border-violet-100 py-2; background-color: rgba(255,255,255,.85); }
+      .eo table.stack tbody > tr > td { display: block; width: auto; text-align: left; overflow-wrap: anywhere; padding: 4px 16px; }
+      .eo table.stack tbody > tr > td[data-label] { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); column-gap: 8px; }
+      .eo table.stack tbody > tr > td[data-label]::before { content: attr(data-label); grid-column: 1; grid-row: 1 / span 6; @apply text-xs font-semibold text-gray-500; }
+      .eo table.stack tbody > tr > td[data-label] > * { grid-column: 2; justify-self: start; }
+      .eo main form[role=search] > :not(.sr-only), .eo main form .input[type=date] { width: 100%; max-width: 100% !important; }
+    }
     .section-title {
       @apply text-xl font-extrabold tracking-tight text-brand-ink sm:text-2xl;
     }

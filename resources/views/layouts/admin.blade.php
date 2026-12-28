@@ -9,8 +9,10 @@
       ['admin.categories.index', 'Kategori', 'admin/categories*'],
       ['admin.products.index', 'Produk', 'admin/products*'],
       ['admin.banners.index', 'Banner', 'admin/banners*'],
-      ['admin.orders.index', 'Pesanan & Pembayaran', 'admin/orders*'],
+      ['admin.orders.index', 'Pesanan', 'admin/orders*'],
+      ['admin.payments.index', 'Pembayaran', 'admin/payments*'],
       ['admin.withdrawals.index', 'Withdraw EO', 'admin/withdrawals*'],
+      ['admin.fees.edit', 'Fee Platform', 'admin/fees*'],
       ['admin.scan.index', 'Scan Barcode', 'admin/scan*'],
       ['admin.accounts.index', 'Akun Admin', 'admin/accounts*'],
       ['admin.eo-accounts.index', 'Akun EO', 'admin/eo-accounts*'],
@@ -40,9 +42,11 @@
     </aside>
 
     <main id="main" class="min-w-0 flex-1 p-4 md:p-8">
+      <p data-live-status class="mb-2 text-right text-xs text-gray-500" aria-hidden="true"></p>
       @include('layouts.messages')
       @yield('content')
     </main>
   </div>
+  <script src="{{ asset('js/live.js') }}?v={{ filemtime(public_path('js/live.js')) }}" defer></script>
 </body>
 </html>

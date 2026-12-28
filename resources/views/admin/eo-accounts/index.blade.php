@@ -13,7 +13,7 @@
           <tr>
             <td class="td font-medium">{{ $eo->organization_name }}<div class="text-xs font-normal text-gray-500">{{ $eo->name }}</div></td>
             <td class="td text-gray-600">{{ $eo->email }}</td>
-            <td class="td text-right">{{ rtrim(rtrim(number_format($eo->platform_fee_rate, 2), '0'), '.') }}%</td>
+            <td class="td text-right">Online {{ (float) $eo->platform_fee_rate }}%<span class="block text-xs text-gray-500">OTS {{ (float) $eo->platform_fee_rate_ots }}%</span></td>
             <td class="td text-right">{{ $eo->staff_count }}</td>
             <td class="td">{{ $eo->is_active ? 'Aktif' : 'Nonaktif' }}</td>
             <td class="td text-right"><a href="{{ route('admin.eo-accounts.edit', $eo) }}" class="btn btn-ghost !py-1">Ubah</a></td>

@@ -6,35 +6,44 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderVerificationService;
 use App\Services\RefundService;
+use App\Services\StatementExport;
+use App\Support\PerPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
+        $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
 
-        $orders = Order::with(['user', 'items', 'payments.withdrawals'])
-            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->query('source'), fn ($q, $s) => $q->where('source', $s))
-            ->when($request->boolean('review'), fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('needs_review', true)))
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($matches) use ($search): void {
-                    $matches->where('order_number', 'like', "%$search%")
-                        ->orWhere('buyer_name', 'like', "%$search%")
-                        ->orWhere('buyer_email', 'like', "%$search%")
-                        ->orWhere('buyer_phone', 'like', "%$search%")
-                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%$search%")
-                            ->orWhere('email', 'like', "%$search%"));
-                });
-            })
-            ->latest('id')
-            ->paginate(20)
+        $orders = $this->filtered($request)
+            ->paginate(PerPage::from($request))
             ->withQueryString();
 
         return view('admin.orders.index', compact('orders', 'search'));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        return StatementExport::orders($this->filtered($request)->with(['eo', 'items.ticketType']), true);
+    }
+
+    /** Filter yang sama untuk tabel dan ekspor CSV. */
+    private function filtered(Request $request)
+    {
+        $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
+
+        return Order::with(['user', 'items.tickets', 'payments'])
+            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->query('source'), fn ($q, $s) => $q->where('source', $s))
+            ->when($request->query('from'), fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($request->query('to'), fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
+            ->when($request->boolean('review'), fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('needs_review', true)))
+            ->search($search)
+            ->latest('id');
     }
 
     public function show(Order $order): View

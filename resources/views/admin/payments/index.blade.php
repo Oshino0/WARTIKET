@@ -1,46 +1,49 @@
 @extends('layouts.admin')
 @section('title', 'Pembayaran')
 @section('content')
-  <h1 class="text-2xl font-bold">Pembayaran</h1>
-
-  <form method="GET" class="mt-6 flex flex-wrap items-center gap-4">
-    <label for="status" class="sr-only">Status</label>
-    <select id="status" name="status" class="input max-w-[14rem]">
-      <option value="">Semua status</option>
-      @foreach (\App\Models\Payment::filterLabels() as $value => $label)
-        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
-      @endforeach
-    </select>
-    <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" name="review" value="1" class="rounded border-gray-300 text-brand focus:ring-brand" @checked(request()->boolean('review'))>
-      Hanya yang perlu ditinjau
-    </label>
-    <button class="btn btn-ghost">Filter</button>
-  </form>
-
-  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
-    <table class="w-full min-w-[52rem]">
-      <thead class="bg-brand-surface"><tr>
-        <th class="th">Referensi</th><th class="th">Customer</th><th class="th text-right">Jumlah</th>
-        <th class="th">Metode</th><th class="th">Status</th><th class="th">Dibayar</th><th class="th">Catatan</th>
-      </tr></thead>
-      <tbody class="divide-y divide-violet-100">
-        @forelse ($payments as $payment)
-          <tr class="{{ $payment->needs_review ? 'bg-amber-50' : '' }}">
-            <td class="td font-medium">{{ $payment->reference_id }}<br>
-              <span class="text-xs font-normal text-gray-500">{{ ucfirst($payment->provider ?? 'midtrans') }} #{{ $payment->transaction_id ?? '–' }} • pesanan {{ $payment->order->status }}</span></td>
-            <td class="td">{{ $payment->order->buyer_name ?? $payment->order->user?->name }}</td>
-            <td class="td text-right">{{ \App\Support\Money::rp($payment->amount) }}</td>
-            <td class="td">{{ $payment->payment_method ?? '–' }}</td>
-            <td class="td">{{ $payment->label() }}</td>
-            <td class="td text-gray-500">{{ $payment->paid_at?->translatedFormat('d M Y, H:i') ?? '–' }}</td>
-            <td class="td text-amber-900">{{ $payment->review_note }}</td>
-          </tr>
-        @empty
-          <tr><td class="td text-center text-gray-500" colspan="7">Belum ada pembayaran.</td></tr>
-        @endforelse
-      </tbody>
-    </table>
+  @php $rp = fn ($v) => \App\Support\Money::rp($v); $money = fn ($v) => \App\Support\Money::signed($v); @endphp
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-bold">Pembayaran</h1>
+    <a href="{{ route('admin.payments.export', request()->except(['page', 'per_page'])) }}" class="btn btn-ghost">Ekspor CSV</a>
   </div>
-  <div class="mt-4">{{ $payments->links() }}</div>
+
+  <div data-live="summary">
+    <dl class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      @foreach ([
+        ['Gross', $rp($summary['amount']), [$summary['count'].' pembayaran, sesuai filter']],
+        ['Fee', $money($summary['platform'] - $summary['midtrans']), ['Platform ', $money($summary['platform']), ' · Midtrans ', $money(-$summary['midtrans'])]],
+        ['Bersih', $money($summary['net']), ['Sesuai filter']],
+      ] as [$label, $value, $hint])
+        <div class="rounded-2xl border border-violet-100 bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="mt-1 text-xl font-bold">{{ $value }}</dd><p class="text-xs text-gray-500">@foreach ($hint as $part){{ $part }}@endforeach</p></div>
+      @endforeach
+    </dl>
+  </div>
+
+  <nav class="mt-4 flex gap-6 border-b border-violet-100" aria-label="Pembayaran">
+    <a href="{{ route('admin.payments.index') }}" class="tab tab-active" aria-current="page">Mutasi</a>
+    <a href="{{ route('admin.withdrawals.index') }}" class="tab">Daftar withdraw</a>
+  </nav>
+
+  <form method="GET" class="mt-4 flex flex-wrap items-end gap-2" role="search">
+    <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Order ID, nama, email, telepon" aria-label="Cari pembayaran" class="input max-w-xs">
+    <select name="eo" class="input max-w-[13rem]" aria-label="EO">
+      <option value="">Semua EO</option>
+      <option value="platform" @selected(request('eo') === 'platform')>Event platform</option>
+      @foreach ($eos as $eo)<option value="{{ $eo->id }}" @selected(request('eo') === (string) $eo->id)>{{ $eo->organization_name ?: $eo->name }}</option>@endforeach
+    </select>
+    <select name="source" class="input max-w-[11rem]" aria-label="Sumber">
+      <option value="">Semua sumber</option>
+      @foreach (\App\Services\Statement::SOURCES as $value => $label)<option value="{{ $value }}" @selected(request('source') === $value)>{{ $label }}</option>@endforeach
+    </select>
+    <select name="channel" class="input max-w-[11rem]" aria-label="Channel">
+      <option value="">Semua channel</option>
+      @foreach (\App\Services\Statement::CHANNELS as $value => $label)<option value="{{ $value }}" @selected(request('channel') === $value)>{{ $label }}</option>@endforeach
+    </select>
+    <label class="text-xs text-gray-500">Dari tanggal bayar<input type="date" name="from" value="{{ request('from') }}" class="input"></label>
+    <label class="text-xs text-gray-500">Sampai<input type="date" name="to" value="{{ request('to') }}" class="input"></label>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="review" value="1" @checked(request()->boolean('review'))> Perlu ditinjau</label>
+    <input type="hidden" name="per_page" value="{{ request('per_page', \App\Support\PerPage::DEFAULT) }}">
+    <button class="btn btn-primary">Terapkan</button>
+  </form>
+  @include('admin.payments._table')
 @endsection

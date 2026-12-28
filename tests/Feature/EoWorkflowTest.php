@@ -21,7 +21,7 @@ class EoWorkflowTest extends TestCase
     {
         return User::create([
             'name' => 'EO '.$email, 'email' => $email, 'password' => 'password', 'role' => User::ROLE_EO,
-            'is_active' => true, 'organization_name' => 'Org '.$email, 'platform_fee_rate' => $rate,
+            'is_active' => true, 'organization_name' => 'Org '.$email, 'platform_fee_rate' => $rate, 'platform_fee_rate_ots' => $rate,
         ]);
     }
 

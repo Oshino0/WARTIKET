@@ -95,7 +95,7 @@ class OtsService
                 'subtotal' => $subtotal,
                 'admin_fee' => 0,
                 'total' => $subtotal,
-                'platform_fee_rate' => (float) User::whereKey($eoId)->value('platform_fee_rate'),
+                'platform_fee_rate' => (float) User::whereKey($eoId)->value('platform_fee_rate_ots'),
                 'status' => Order::SENT, // tickets are issued on the spot
             ]);
 
