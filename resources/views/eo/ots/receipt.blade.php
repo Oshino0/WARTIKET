@@ -2,12 +2,18 @@
 <html lang="id">
 <head>@include('layouts.head')
   <style>
-    @page { size: 80mm auto; margin: 3mm; }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff; padding: 0; color: #000; }
-      .slip { border: 0; margin: 0; max-width: 100%; break-inside: avoid; }
+      .slip { border: 0; margin: 0 auto; width: 100%; break-inside: avoid; }
       .slip + .slip { break-before: page; }
+    }
+  </style>
+  <style id="receipt-print-size">
+    @page { size: 80mm auto; margin: 3mm; }
+    @media print {
+      .slip { max-width: 74mm; }
+      .slip img { width: 50mm; height: 50mm; }
     }
   </style>
 </head>
@@ -38,14 +44,54 @@
   @endforeach
 
   <div class="no-print mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
-    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak tiket</button>
+    <label class="flex items-center gap-2 text-sm font-semibold" for="print-size">
+      Ukuran kertas
+      <select id="print-size" class="input w-auto">
+        <option value="58mm">Thermal 58 mm</option>
+        <option value="80mm">Thermal 80 mm</option>
+        <option value="a4">A4</option>
+      </select>
+    </label>
+    <button id="print-tickets" type="button" class="btn btn-primary">Cetak tiket</button>
     @if ($order->source === 'upgrade' && $order->buyer_email)
       <form action="{{ route('eo.ots.email', $order) }}" method="POST">@csrf<button class="btn btn-ghost">Kirim ulang email</button></form>
     @endif
     <a href="{{ route($order->source === 'upgrade' ? 'eo.upgrade.index' : 'eo.ots.index') }}" class="btn btn-ghost">{{ $order->source === 'upgrade' ? 'Upgrade lain' : 'Penjualan baru' }}</a>
   </div>
-  @if (request()->boolean('print'))
-    <script>window.addEventListener('load', function () { window.print(); });</script>
-  @endif
+  <script>
+    (() => {
+      const sizes = {
+        '58mm': { page: '58mm auto', margin: '2mm', width: '54mm', qr: '42mm' },
+        '80mm': { page: '80mm auto', margin: '3mm', width: '74mm', qr: '50mm' },
+        a4: { page: 'A4 portrait', margin: '12mm', width: '80mm', qr: '50mm' },
+      };
+      const storageKey = 'eo.ots.receipt-print-size';
+      const select = document.getElementById('print-size');
+      const printStyle = document.getElementById('receipt-print-size');
+      const savedSize = localStorage.getItem(storageKey);
+
+      function applySize(size) {
+        const layout = sizes[size];
+        printStyle.textContent = `
+          @page { size: ${layout.page}; margin: ${layout.margin}; }
+          @media print {
+            .slip { max-width: ${layout.width}; }
+            .slip img { width: ${layout.qr}; height: ${layout.qr}; }
+          }
+        `;
+      }
+
+      select.value = Object.prototype.hasOwnProperty.call(sizes, savedSize) ? savedSize : '80mm';
+      applySize(select.value);
+      select.addEventListener('change', () => {
+        localStorage.setItem(storageKey, select.value);
+        applySize(select.value);
+      });
+      document.getElementById('print-tickets').addEventListener('click', () => window.print());
+      @if (request()->boolean('print'))
+        window.addEventListener('load', () => window.print());
+      @endif
+    })();
+  </script>
 </body>
 </html>

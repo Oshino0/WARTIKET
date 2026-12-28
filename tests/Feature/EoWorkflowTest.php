@@ -108,6 +108,21 @@ class EoWorkflowTest extends TestCase
             ->assertSeeInOrder(['Reguler', '× 2'], false);
     }
 
+    public function test_ots_receipt_offers_thermal_and_a4_print_sizes(): void
+    {
+        $eo = $this->eo();
+        [, $reguler] = $this->event($eo);
+        $this->sell($eo, $reguler);
+
+        $this->actingAs($eo)->get(route('eo.ots.receipt', Order::firstOrFail()))
+            ->assertOk()
+            ->assertSee('id="print-size"', false)
+            ->assertSee('value="58mm"', false)
+            ->assertSee('value="80mm"', false)
+            ->assertSee('value="a4"', false)
+            ->assertSee('id="print-tickets"', false);
+    }
+
     public function test_ots_refuses_to_oversell_and_rejects_other_eos_tickets(): void
     {
         $eo = $this->eo('a@test.id');
