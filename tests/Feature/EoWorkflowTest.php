@@ -108,7 +108,7 @@ class EoWorkflowTest extends TestCase
             ->assertSeeInOrder(['Reguler', '× 2'], false);
     }
 
-    public function test_ots_receipt_offers_thermal_and_a4_print_sizes(): void
+    public function test_ots_receipt_uses_thermal_paper_sizes_and_content_height(): void
     {
         $eo = $this->eo();
         [, $reguler] = $this->event($eo);
@@ -119,7 +119,8 @@ class EoWorkflowTest extends TestCase
             ->assertSee('id="print-size"', false)
             ->assertSee('value="58mm"', false)
             ->assertSee('value="80mm"', false)
-            ->assertSee('value="a4"', false)
+            ->assertDontSee('value="a4"', false)
+            ->assertSee('size: ${layout.pageWidth}mm ${pageHeightMm}mm;', false)
             ->assertSee('id="print-tickets"', false);
     }
 

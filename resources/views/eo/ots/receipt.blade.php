@@ -10,9 +10,9 @@
     }
   </style>
   <style id="receipt-print-size">
-    @page { size: 80mm auto; margin: 3mm; }
+    @page { size: 80mm 120mm; margin: 3mm; }
     @media print {
-      .slip { max-width: 74mm; }
+      .slip { width: 100%; max-width: 74mm; height: auto; }
       .slip img { width: 50mm; height: 50mm; }
     }
   </style>
@@ -45,11 +45,10 @@
 
   <div class="no-print mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
     <label class="flex items-center gap-2 text-sm font-semibold" for="print-size">
-      Ukuran kertas
+      Lebar kertas thermal
       <select id="print-size" class="input w-auto">
         <option value="58mm">Thermal 58 mm</option>
         <option value="80mm">Thermal 80 mm</option>
-        <option value="a4">A4</option>
       </select>
     </label>
     <button id="print-tickets" type="button" class="btn btn-primary">Cetak tiket</button>
@@ -61,24 +60,51 @@
   <script>
     (() => {
       const sizes = {
-        '58mm': { page: '58mm auto', margin: '2mm', width: '54mm', qr: '42mm' },
-        '80mm': { page: '80mm auto', margin: '3mm', width: '74mm', qr: '50mm' },
-        a4: { page: 'A4 portrait', margin: '12mm', width: '80mm', qr: '50mm' },
+        '58mm': { pageWidth: 58, margin: 2, width: 54, qr: 42 },
+        '80mm': { pageWidth: 80, margin: 3, width: 74, qr: 50 },
       };
       const storageKey = 'eo.ots.receipt-print-size';
       const select = document.getElementById('print-size');
       const printStyle = document.getElementById('receipt-print-size');
       const savedSize = localStorage.getItem(storageKey);
+      const slips = [...document.querySelectorAll('.slip')];
+      const originalWidths = new Map();
 
-      function applySize(size) {
+      function applySize(size, pageHeightMm = 120) {
         const layout = sizes[size];
         printStyle.textContent = `
-          @page { size: ${layout.page}; margin: ${layout.margin}; }
+          @page { size: ${layout.pageWidth}mm ${pageHeightMm}mm; margin: ${layout.margin}mm; }
           @media print {
-            .slip { max-width: ${layout.width}; }
-            .slip img { width: ${layout.qr}; height: ${layout.qr}; }
+            .slip { width: 100%; max-width: ${layout.width}mm; height: auto; }
+            .slip img { width: ${layout.qr}mm; height: ${layout.qr}mm; }
           }
         `;
+      }
+
+      function preparePrint() {
+        const layout = sizes[select.value];
+        slips.forEach((slip) => {
+          if (!originalWidths.has(slip)) {
+            originalWidths.set(slip, [slip.style.width, slip.style.maxWidth]);
+          }
+          slip.style.width = `${layout.width}mm`;
+          slip.style.maxWidth = `${layout.width}mm`;
+        });
+
+        const contentHeightMm = slips.reduce(
+          (maxHeightMm, slip) => Math.max(maxHeightMm, slip.getBoundingClientRect().height * 25.4 / 96),
+          0,
+        );
+        const pageHeightMm = Math.ceil(contentHeightMm + layout.margin * 2 + 2);
+        applySize(select.value, pageHeightMm);
+      }
+
+      function restoreWidths() {
+        originalWidths.forEach(([width, maxWidth], slip) => {
+          slip.style.width = width;
+          slip.style.maxWidth = maxWidth;
+        });
+        originalWidths.clear();
       }
 
       select.value = Object.prototype.hasOwnProperty.call(sizes, savedSize) ? savedSize : '80mm';
@@ -87,6 +113,8 @@
         localStorage.setItem(storageKey, select.value);
         applySize(select.value);
       });
+      window.addEventListener('beforeprint', preparePrint);
+      window.addEventListener('afterprint', restoreWidths);
       document.getElementById('print-tickets').addEventListener('click', () => window.print());
       @if (request()->boolean('print'))
         window.addEventListener('load', () => window.print());
