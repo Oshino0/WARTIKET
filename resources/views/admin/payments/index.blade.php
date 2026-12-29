@@ -11,7 +11,7 @@
     <dl class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
       @foreach ([
         ['Gross', $rp($summary['amount']), [$summary['count'].' pembayaran, sesuai filter']],
-        ['Fee', $money($summary['platform'] - $summary['midtrans']), ['Platform ', $money($summary['platform']), ' · Midtrans ', $money(-$summary['midtrans'])]],
+        ['Fee', $money($summary['platform'] - $summary['admin_midtrans']), ['Platform ', $money($summary['platform']), ' · Midtrans ', $money(-$summary['admin_midtrans'])]],
         ['Bersih', $money($summary['net']), ['Sesuai filter']],
       ] as [$label, $value, $hint])
         <div class="rounded-2xl border border-violet-100 bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="mt-1 text-xl font-bold">{{ $value }}</dd><p class="text-xs text-gray-500">@foreach ($hint as $part){{ $part }}@endforeach</p></div>

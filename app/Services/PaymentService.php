@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\TicketType;
+use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,10 @@ class PaymentService
 
             if (! $locked->isPending() || ! $locked->expires_at || $locked->expires_at->isPast()) {
                 throw ValidationException::withMessages(['order' => 'Pesanan ini sudah tidak bisa dibayar.']);
+            }
+
+            if ($locked->eo_id && ! User::whereKey($locked->eo_id)->where('is_active', true)->exists()) {
+                throw ValidationException::withMessages(['order' => 'Penjualan event ini sedang dihentikan.']);
             }
 
             $open = $locked->payments()

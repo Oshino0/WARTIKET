@@ -36,8 +36,23 @@ class OrderService
     /**
      * Validate again under row locks, create a pending order and reserve stock atomically.
      */
+    /** Batas pesanan online yang belum dibayar per pembeli, supaya stok tidak diborong tanpa bayar. */
+    private const MAX_UNPAID = 3;
+
+    private function limitUnpaid(string $column, int|string $value): void
+    {
+        $unpaid = Order::where($column, $value)->where('source', 'online')
+            ->where('status', Order::PENDING)->where('expires_at', '>', now())->count();
+
+        if ($unpaid >= self::MAX_UNPAID) {
+            $this->fail('Masih ada '.self::MAX_UNPAID.' pesanan yang belum dibayar. Selesaikan atau tunggu kedaluwarsa dulu.');
+        }
+    }
+
     public function create(User $user, array $quantities): Order
     {
+        $this->limitUnpaid('user_id', $user->id);
+
         return $this->createOrder($quantities, [
             'user_id' => $user->id,
             'status' => Order::PENDING,
@@ -47,6 +62,8 @@ class OrderService
 
     public function createGuest(string $name, string $email, string $phone, array $quantities): Order
     {
+        $this->limitUnpaid('buyer_email', $email);
+
         return $this->createOrder($quantities, [
             'buyer_name' => $name,
             'buyer_email' => $email,
@@ -203,7 +220,7 @@ class OrderService
             $type = $types[$id];
             $label = $type->product->name.' – '.$type->name;
 
-            if ($type->product->status !== Product::PUBLISHED || $type->status !== TicketType::ACTIVE) {
+            if ($type->product->status !== Product::PUBLISHED || $type->status !== TicketType::ACTIVE || ! $type->product->sellerActive()) {
                 $this->fail("$label tidak tersedia untuk dibeli.");
             }
             if ($type->is_sold_out) {

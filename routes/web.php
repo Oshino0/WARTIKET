@@ -34,6 +34,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
 });
 
+// Lupa kata sandi, untuk semua peran.
+Route::controller(App\Http\Controllers\Auth\PasswordResetController::class)->group(function () {
+    Route::get('/forgot-password', 'request')->name('password.request');
+    Route::post('/forgot-password', 'email')->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', 'edit')->name('password.reset');
+    Route::post('/reset-password', 'update')->middleware('throttle:5,1')->name('password.update');
+});
+
 Route::get('/admin', [AuthController::class, 'showAdminLogin'])->name('admin.login');
 Route::post('/admin', [AuthController::class, 'adminLogin'])->middleware('throttle:10,1')->name('admin.authenticate');
 
@@ -64,7 +72,7 @@ Route::post('/payment/midtrans/notification', [PaymentController::class, 'midtra
 |--------------------------------------------------------------------------
 */
 Route::get('/checkout', [CheckoutController::class, 'review'])->name('checkout.review');
-Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:6,1')->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])
     ->name('checkout.confirmation');
 Route::post('/checkout/{orderNumber}/pay', [PaymentController::class, 'payGuest'])

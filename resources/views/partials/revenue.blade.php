@@ -4,7 +4,7 @@
   $final = $admin ? $totals['platform_net'] : $totals['net'];
   // [label, nilai bertanda]
   $parts = $admin
-    ? [['Fee platform', $totals['platform']], ['Fee Midtrans (event EO & platform)', -$totals['midtrans']], ['Tiket event platform', $final - $totals['platform'] + $totals['midtrans']]]
+    ? [['Fee platform', $totals['platform']], ['Fee Midtrans event platform', -$totals['admin_midtrans']], ['Tiket event platform', $final - $totals['platform'] + $totals['admin_midtrans']]]
     : [['Gross', null], ['Fee platform', -$totals['platform']], ['Fee Midtrans', -$totals['midtrans']]];
 @endphp
 <form method="GET" class="mt-6 flex flex-wrap gap-2">

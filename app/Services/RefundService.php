@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Ticket;
 use App\Models\TicketType;
+use App\Models\Withdrawal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,12 @@ class RefundService
 
             if (! in_array($order->status, [Order::PAID, Order::SENT], true) || $order->source === 'upgrade') {
                 $this->fail('Pesanan ini tidak bisa di-refund.');
+            }
+
+            // Setelah disetujui, admin bisa sedang mentransfer uang pesanan ini.
+            if (Withdrawal::where('status', Withdrawal::APPROVED)
+                ->whereHas('payments', fn ($q) => $q->where('order_id', $order->id))->exists()) {
+                $this->fail('Pesanan ini ada di withdraw yang sudah disetujui. Tandai sudah ditransfer atau batalkan dulu di menu Withdraw EO.');
             }
 
             $items = $order->items()->orderBy('ticket_type_id')->get();

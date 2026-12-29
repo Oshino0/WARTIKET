@@ -68,7 +68,15 @@ class Product extends Model
     /** Products customers can see in the catalog. */
     public function scopeVisible($query)
     {
-        return $query->whereIn('status', [self::PUBLISHED, self::CLOSED]);
+        return $query->whereIn('status', [self::PUBLISHED, self::CLOSED])
+            ->where(fn ($q) => $q->whereNull('eo_id')
+                ->orWhereIn('eo_id', User::where('is_active', true)->select('id')));
+    }
+
+    /** Event milik EO yang dinonaktifkan admin tidak boleh dijual. */
+    public function sellerActive(): bool
+    {
+        return ! $this->eo_id || User::whereKey($this->eo_id)->where('is_active', true)->exists();
     }
 
     /** Hide events that have already ended. */

@@ -19,7 +19,7 @@ class StatementExport
                     Statement::SOURCES[$order->source] ?? $order->source,
                     $payment->channel(),
                     $payment->label(),
-                    ...self::money($row['amount'], $row['platform'], $row['midtrans'], $row['counted'] ? $row['net'] : null, $admin),
+                    ...self::money($row['amount'], $row['platform'], $admin ? $row['admin_midtrans'] : $row['midtrans'], $row['counted'] ? $row['net'] : null, $admin),
                     $order->buyer_name ?? $order->user?->name,
                     $order->buyer_email ?? $order->user?->email,
                     $order->buyer_phone ?? $order->user?->phone,
@@ -51,7 +51,7 @@ class StatementExport
         $rows = (function () use ($query, $admin) {
             foreach ($query->lazy(500) as $order) {
                 $m = $order->money($admin);
-                $money = self::money($m['gross'], $m['platform'], $m['midtrans'], $m['counted'] ? $m[$admin ? 'admin_net' : 'net'] : null, $admin);
+                $money = self::money($m['gross'], $m['platform'], $admin ? $m['admin_midtrans'] : $m['midtrans'], $m['counted'] ? $m[$admin ? 'admin_net' : 'net'] : null, $admin);
                 if (! $m['counted']) {
                     $money = [$m['gross'], '', '', '', ''];
                 }

@@ -21,8 +21,8 @@
           <td class="td text-right"><span class="{{ $m['counted'] ? '' : 'text-gray-500' }}">{{ $rp($m['gross']) }}</span><span class="sub">{{ $payment?->payment_method ? $payment->channel() : 'Belum ada metode' }}</span></td>
           <td class="td text-right">
             @if ($m['counted'])
-              {{ $money($m['platform'] - $m['midtrans']) }}
-              <span class="sub">Platform {{ $money($m['platform']) }}</span><span class="sub">Midtrans {{ $money(-$m['midtrans']) }}</span>
+              {{ $money($m['platform'] - $m['admin_midtrans']) }}
+              <span class="sub">Platform {{ $money($m['platform']) }}</span>@if ($m['admin_midtrans'] > 0)<span class="sub">Midtrans {{ $money(-$m['admin_midtrans']) }}</span>@elseif ($m['midtrans'] > 0)<span class="sub">Midtrans ditanggung EO</span>@endif
             @else – @endif
           </td>
           <td class="td text-right font-semibold">{{ $m['counted'] ? $money($m['admin_net']) : '–' }}</td>

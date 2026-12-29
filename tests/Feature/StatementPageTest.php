@@ -62,11 +62,11 @@ class StatementPageTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('14 hari terakhir');
         $this->actingAs($eo)->get(route('eo.dashboard'))->assertOk()->assertSee('14 hari terakhir');
 
-        // Fee 2.500 + 5% x 50.000 = 5.000; Midtrans VA 4.440. Admin bersih = 560.
-        $this->actingAs($admin)->get(route('admin.payments.index'))->assertSee('+Rp 560')->assertSee('−Rp 4.440');
+        // Fee 2.500 + 5% x 50.000 = 5.000; Midtrans VA 4.440. Midtrans ditanggung EO, admin bersih = 5.000.
+        $this->actingAs($admin)->get(route('admin.payments.index'))->assertSee('+Rp 5.000')->assertSee('Midtrans ditanggung EO');
         $this->actingAs($eo)->get(route('eo.payments.index'))->assertSee('+Rp 43.060')->assertSee('−Rp 6.940');
         $this->actingAs($admin)->get(route('admin.orders.export'))->assertOk();
-        $this->assertStringContainsString('52500;5000;-4440;560;560', $this->get(route('admin.payments.export'))->streamedContent());
+        $this->assertStringContainsString('52500;5000;0;5000;5000', $this->get(route('admin.payments.export'))->streamedContent());
         $this->assertStringContainsString('50000;-2500;-4440;-6940;43060', $this->actingAs($eo)->get(route('eo.orders.export'))->streamedContent());
 
         // Search Order ID Midtrans, filter, dan ekspor.

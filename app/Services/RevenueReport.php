@@ -10,7 +10,7 @@ class RevenueReport
     public static function totals(?int $eoId, ?string $from = null, ?string $to = null): array
     {
         $admin = $eoId === null;
-        $t = array_fill_keys(['online', 'offline', 'gross', 'platform', 'midtrans', 'net', 'eo_share', 'platform_net', 'fee_offline'], 0.0);
+        $t = array_fill_keys(['online', 'offline', 'gross', 'platform', 'midtrans', 'admin_midtrans', 'net', 'eo_share', 'platform_net', 'fee_offline'], 0.0);
 
         $orders = Order::whereIn('status', Order::REVENUE_STATUSES)
             ->when(! $admin, fn ($q) => $q->ownedBy($eoId))
@@ -30,6 +30,7 @@ class RevenueReport
             if ($admin) {
                 $t['eo_share'] += $order->eo_id ? $m['net'] : 0;
                 $t['platform_net'] += $m['admin_net'];
+                $t['admin_midtrans'] += $m['admin_midtrans'];
             }
         }
 

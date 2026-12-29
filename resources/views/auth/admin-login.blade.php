@@ -16,6 +16,7 @@
       <x-field label="Kata sandi" name="password" type="password" autocomplete="current-password" required />
       <button class="btn btn-primary w-full">Masuk</button>
     </form>
+    <p class="mt-4 text-center text-sm"><a href="{{ route('password.request') }}" class="font-medium text-brand hover:underline">Lupa kata sandi?</a></p>
   </main>
 </body>
 </html>

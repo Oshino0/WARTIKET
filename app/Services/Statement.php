@@ -53,6 +53,7 @@ class Statement
 
         return [
             'amount' => $amount, 'platform' => $platform, 'midtrans' => $midtrans, 'counted' => $counted,
+            'admin_midtrans' => $order->adminMidtrans($midtrans),
             'net' => match (true) {
                 ! $counted => 0.0,
                 $admin => $order->adminNet($amount, $platform, $midtrans),
@@ -63,11 +64,11 @@ class Statement
 
     public static function summary($query, bool $admin): array
     {
-        $total = ['amount' => 0.0, 'platform' => 0.0, 'midtrans' => 0.0, 'net' => 0.0, 'count' => 0, 'days' => []];
+        $total = ['amount' => 0.0, 'platform' => 0.0, 'midtrans' => 0.0, 'admin_midtrans' => 0.0, 'net' => 0.0, 'count' => 0, 'days' => []];
 
         foreach ((clone $query)->lazy(500) as $payment) {
             $row = self::row($payment, $admin);
-            foreach (['amount', 'platform', 'midtrans', 'net'] as $key) {
+            foreach (['amount', 'platform', 'midtrans', 'admin_midtrans', 'net'] as $key) {
                 $total[$key] += $row[$key];
             }
             $total['count']++;

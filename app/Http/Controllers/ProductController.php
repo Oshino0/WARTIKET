@@ -38,7 +38,7 @@ class ProductController extends Controller
             return redirect()->route('products.show', $product, 301);
         }
 
-        abort_unless(in_array($product->status, [Product::PUBLISHED, Product::CLOSED], true), 404);
+        abort_unless(in_array($product->status, [Product::PUBLISHED, Product::CLOSED], true) && $product->sellerActive(), 404);
 
         $product->load([
             'category',

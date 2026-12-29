@@ -125,16 +125,23 @@ class Order extends Model
         $net = $counted ? round($gross - $platform - $midtrans, 2) : 0.0;
 
         return ['counted' => $counted, 'gross' => $gross, 'platform' => $platform, 'midtrans' => $midtrans,
-            'net' => $net, 'admin_net' => $counted ? $this->adminNet($gross, $platform, $midtrans) : 0.0];
+            'net' => $net, 'admin_net' => $counted ? $this->adminNet($gross, $platform, $midtrans) : 0.0,
+            'admin_midtrans' => $this->adminMidtrans($midtrans)];
     }
 
     /**
-     * Bersih admin. Event EO: fee platform − fee Midtrans.
+     * Bersih admin. Event EO: fee platform penuh, karena fee Midtrans sudah dipotong dari bagian EO.
      * Event milik platform: tiketnya juga milik admin, jadi gross − fee Midtrans.
      */
     public function adminNet(float $gross, float $platform, float $midtrans): float
     {
-        return round(($this->eo_id ? $platform : $gross) - $midtrans, 2);
+        return round(($this->eo_id ? $platform : $gross) - $this->adminMidtrans($midtrans), 2);
+    }
+
+    /** Fee Midtrans yang menjadi beban admin: hanya untuk event milik platform. */
+    public function adminMidtrans(float $midtrans): float
+    {
+        return $this->eo_id ? 0.0 : $midtrans;
     }
 
     public function label(): string

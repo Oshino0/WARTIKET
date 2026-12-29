@@ -24,6 +24,15 @@ class WithdrawalService
         ];
     }
 
+    /** Benar bila semua penarikan EO (termasuk yang menunggu) masih tertutup penjualan yang sah. */
+    public function covered(int $eoId): bool
+    {
+        $eligible = $this->eligiblePayments($eoId)->with('order.payments')->get()
+            ->sum(fn (Payment $payment) => $this->netOrderAmount($payment->order));
+
+        return round($eligible - EoReport::paidOut($eoId), 2) >= 0;
+    }
+
     public function request(User $eo, array $beneficiary): Withdrawal
     {
         return DB::transaction(function () use ($eo, $beneficiary) {

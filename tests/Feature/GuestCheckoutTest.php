@@ -163,12 +163,12 @@ class GuestCheckoutTest extends TestCase
         $decodedQr = base64_decode($encodedQr, true);
         $this->assertIsString($decodedQr);
         $this->assertSame("\x89PNG\r\n\x1a\n", substr($decodedQr, 0, 8));
-        $this->assertCount(2, $ticketImages[1], 'one e-ticket image per ticket');
+        $this->assertCount(1, $ticketImages[1], 'satu barcode per baris pesanan, berlaku untuk semua orangnya');
         $dimensions = array_map(
             fn ($image) => array_slice(getimagesizefromstring(base64_decode(preg_replace('/\s+/', '', $image))), 0, 2),
             $ticketImages[1],
         );
-        $this->assertSame([[1320, 560], [1320, 560]], $dimensions);
+        $this->assertSame([[1320, 560]], $dimensions);
         foreach ($ticketCodes as $ticketCode) {
             $this->assertStringContainsString($ticketCode, $html);
         }
