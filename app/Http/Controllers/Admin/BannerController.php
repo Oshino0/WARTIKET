@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Banner;
@@ -14,7 +15,7 @@ class BannerController extends Controller
 {
     public function index()
     {
-        return view('admin.banners.index', ['banners' => Banner::orderBy('sort_order')->orderBy('id')->get()]);
+        return view('admin.banners.index', ['banners' => Banner::orderBy('sort_order')->orderBy('id')->paginate(PerPage::from(request()))->withQueryString()]);
     }
 
     public function edit(Banner $banner)

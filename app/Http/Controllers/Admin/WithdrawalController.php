@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -18,7 +19,7 @@ class WithdrawalController extends Controller
         $withdrawals = Withdrawal::with(['eo', 'payments.order'])
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")
             ->latest('id')
-            ->paginate(25);
+            ->paginate(PerPage::from(request()))->withQueryString();
 
         return view('admin.withdrawals.index', compact('withdrawals'));
     }

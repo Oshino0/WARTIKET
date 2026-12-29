@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Eo;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Eo\Concerns\OwnsRecords;
 use App\Models\AuditLog;
@@ -17,7 +18,7 @@ class StaffController extends Controller
     public function index()
     {
         return view('eo.staff.index', [
-            'staff' => User::where('role', User::ROLE_EO_STAFF)->where('eo_id', $this->eoId())->orderBy('name')->get(),
+            'staff' => User::where('role', User::ROLE_EO_STAFF)->where('eo_id', $this->eoId())->orderBy('name')->paginate(PerPage::from(request()))->withQueryString(),
         ]);
     }
 

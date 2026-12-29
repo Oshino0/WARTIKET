@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -14,7 +15,7 @@ class PlatformFeeController extends Controller
     public function edit()
     {
         return view('admin.fees.edit', [
-            'eos' => User::where('role', User::ROLE_EO)->orderBy('organization_name')->get(),
+            'eos' => User::where('role', User::ROLE_EO)->orderBy('organization_name')->paginate(PerPage::from(request()))->withQueryString(),
         ]);
     }
 

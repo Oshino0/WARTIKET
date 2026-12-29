@@ -12,7 +12,7 @@
   <p class="mt-1 text-sm text-gray-500">Tinjau rekening tujuan. Transfer dana dilakukan manual setelah permintaan disetujui.</p>
 
   <div data-live="withdrawals">
-  <div class="table-scroll">
+  <div class="table-scroll mt-4">
     <table class="w-full min-w-[60rem]">
       <thead class="bg-brand-surface">
         <tr><th class="th">Tanggal</th><th class="th">EO / Pesanan</th><th class="th text-right">Jumlah</th><th class="th">Rekening tujuan</th><th class="th">Status</th><th class="th">Tindakan</th></tr>
@@ -85,6 +85,6 @@
       </tbody>
     </table>
   </div>
-  <div class="mt-4">{{ $withdrawals->links() }}</div>
+  @include('partials.table-footer', ['paginator' => $withdrawals])
   </div>
 @endsection

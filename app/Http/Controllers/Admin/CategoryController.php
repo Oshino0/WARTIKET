@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
@@ -12,7 +13,7 @@ class CategoryController extends Controller
     public function index()
     {
         return view('admin.categories.index', [
-            'categories' => Category::withCount('products')->orderBy('name')->paginate(20),
+            'categories' => Category::withCount('products')->orderBy('name')->paginate(PerPage::from(request()))->withQueryString(),
         ]);
     }
 

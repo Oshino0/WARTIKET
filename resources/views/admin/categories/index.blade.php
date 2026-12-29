@@ -6,7 +6,7 @@
     <a href="{{ route('admin.categories.create') }}" class="btn btn-primary">Tambah kategori</a>
   </div>
 
-  <div class="mt-6 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="table-scroll mt-4">
     <table class="w-full min-w-[32rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Nama</th><th class="th">Slug</th><th class="th text-right">Produk</th><th class="th">Status</th><th class="th"></th></tr></thead>
       <tbody class="divide-y divide-violet-100">
@@ -36,5 +36,5 @@
       </tbody>
     </table>
   </div>
-  <div class="mt-4">{{ $categories->links() }}</div>
+  @include('partials.table-footer', ['paginator' => $categories])
 @endsection

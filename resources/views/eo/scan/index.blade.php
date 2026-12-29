@@ -15,32 +15,41 @@
       <p class="text-sm text-gray-600">Masuk hari ini: <strong id="count">{{ $todayCount }}</strong></p>
     </div>
 
-    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-100 px-4 py-2 text-xs text-gray-600">
+    <div class="mt-4">
+      <div id="cam" class="relative mb-2 hidden overflow-hidden rounded-2xl bg-black">
+        <video id="video" class="aspect-square max-h-[55vh] w-full object-cover" playsinline muted></video>
+        <div class="pointer-events-none absolute inset-0 m-auto h-3/5 w-3/5 rounded-2xl border-4 border-white/80" aria-hidden="true"></div>
+      </div>
+      <p id="cam-hint" class="mb-2 flex aspect-[4/3] items-center justify-center rounded-2xl border-2 border-dashed border-violet-300 bg-white p-6 text-center text-gray-500">Aktifkan kamera, lalu arahkan ke QR tiket.</p>
+      <button type="button" id="cam-btn" class="btn btn-primary min-h-[52px] w-full !text-base">Aktifkan kamera</button>
+      <canvas id="canvas" class="hidden"></canvas>
+    </div>
+
+    <div id="pop" class="fixed inset-0 z-[60] hidden items-end justify-center bg-black/60 p-4 sm:items-center">
+      <div id="panel" class="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border-4 border-gray-200 bg-white p-6 text-center shadow-2xl" role="alertdialog" aria-labelledby="title" aria-describedby="message">
+        <p id="icon" class="text-6xl font-black leading-none" aria-hidden="true"></p>
+        <p id="title" class="mt-2 text-2xl font-extrabold"></p>
+        <p id="message" class="mt-2"></p>
+        <dl id="detail" class="mt-4 hidden space-y-1 text-left text-sm"></dl>
+        <button type="button" id="pop-close" class="btn btn-primary mt-4 min-h-[52px] w-full !text-base">Scan berikutnya</button>
+      </div>
+    </div>
+
+    <form id="manual" class="mt-4 flex gap-2" autocomplete="off">
+      <input id="code" class="input" placeholder="Kode tiket / hasil scanner eksternal" aria-label="Kode tiket" autocapitalize="off" spellcheck="false">
+      <button class="btn btn-primary">Cek</button>
+    </form>
+
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-100 px-4 py-2 text-xs text-gray-600">
       <span id="net" role="status">Memeriksa koneksi…</span>
       <span id="offline-info">Data offline: belum ada</span>
       <button type="button" id="refresh-offline" class="font-semibold text-brand hover:underline">Perbarui data offline</button>
     </div>
     <div id="conflicts" class="mt-2 hidden rounded-xl bg-red-50 px-4 py-2 text-xs text-red-800" role="alert"></div>
 
-    <div id="panel" class="mt-4 rounded-2xl border-2 border-gray-200 bg-white p-6 text-center transition-colors" role="status" aria-live="assertive">
-      <p id="title" class="text-2xl font-extrabold text-gray-400">Siap memindai</p>
-      <p id="message" class="mt-2 text-gray-500">Arahkan kamera ke QR tiket, atau ketik/scan kode di bawah.</p>
-      <dl id="detail" class="mt-4 hidden space-y-1 text-left text-sm"></dl>
-    </div>
-
-    <form id="manual" class="mt-4 flex gap-2" autocomplete="off">
-      <input id="code" class="input" placeholder="Kode tiket / hasil scanner eksternal" aria-label="Kode tiket" autofocus autocapitalize="off" spellcheck="false">
-      <button class="btn btn-primary">Cek</button>
-    </form>
-
-    <div class="mt-4">
-      <button type="button" id="cam-btn" class="btn btn-ghost w-full">Aktifkan kamera</button>
-      <div id="cam" class="mt-4 hidden overflow-hidden rounded-2xl bg-black"><video id="video" class="w-full" playsinline muted></video></div>
-      <canvas id="canvas" class="hidden"></canvas>
-    </div>
-
     <h2 class="mt-8 font-bold">Riwayat scan</h2>
     <ul id="log" class="mt-2 space-y-1 text-sm"></ul>
+    <p class="mt-2 text-sm text-gray-500 [#log:not(:empty)~&]:hidden">Belum ada scan.</p>
   </div>
 
   <script>
@@ -73,7 +82,21 @@
 
       function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
+      var pop = document.getElementById('pop'), popTimer;
+      function popOpen() { return !pop.classList.contains('hidden'); }
+      function closePop() {
+        clearTimeout(popTimer); pop.classList.add('hidden'); pop.classList.remove('flex');
+        lastAt = Date.now(); // QR yang sama masih di depan kamera: beri jeda dulu
+      }
+      document.getElementById('pop-close').addEventListener('click', closePop);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && popOpen()) closePop(); });
+
       function show(r) {
+        clearTimeout(popTimer); pop.classList.remove('hidden'); pop.classList.add('flex');
+        document.getElementById('icon').textContent = r.result === 'valid' ? '✓' : r.result === 'wrong_day' ? '!' : '✕';
+        document.getElementById('icon').className = 'text-6xl font-black leading-none ' + (styles[r.result] || styles.invalid)[1];
+        // Tiket valid menutup sendiri agar antrean jalan; yang bermasalah menunggu ditutup petugas.
+        if (r.result === 'valid') popTimer = setTimeout(closePop, 2500);
         var st = styles[r.result] || styles.invalid;
         panel.classList.remove.apply(panel.classList, all);
         panel.classList.add.apply(panel.classList, st[0].split(' '));
@@ -262,13 +285,18 @@
         .catch(function () {}).then(renderStatus).then(function () { return navigator.onLine ? syncQueue().then(loadManifest) : null; });
 
       document.getElementById('manual').addEventListener('submit', function (e) {
-        e.preventDefault(); var c = input.value; input.value = ''; lastCode = ''; check(c); input.focus();
+        e.preventDefault(); var c = input.value; input.value = ''; lastCode = ''; check(c); if (mouse) input.focus(); else input.blur();
       });
+
+      // Keyboard HP tidak dibuka otomatis; di komputer kolom tetap fokus untuk scanner eksternal.
+      var mouse = window.matchMedia('(pointer: fine)').matches;
+      if (mouse) input.focus();
+      var wake;
 
       // Camera: native BarcodeDetector where available, jsQR as fallback (iOS Safari).
       var stream, timer, detector, jsqrLoaded = false;
       var video = document.getElementById('video'), canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
-      var camBtn = document.getElementById('cam-btn'), cam = document.getElementById('cam');
+      var camBtn = document.getElementById('cam-btn'), cam = document.getElementById('cam'), camHint = document.getElementById('cam-hint');
 
       function loadJsQr() {
         return new Promise(function (ok, fail) {
@@ -281,6 +309,7 @@
       async function scanFrame() {
         if (video.readyState < 2) return;
         try {
+          if (popOpen()) return;
           if (detector) {
             var found = await detector.detect(video);
             if (found.length) check(found[0].rawValue);
@@ -296,7 +325,7 @@
 
       function stopCam() {
         clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-        stream = null; cam.classList.add('hidden'); camBtn.textContent = 'Aktifkan kamera';
+        stream = null; cam.classList.add('hidden'); if (wake) wake.release().catch(function () {}); wake = null; camBtn.textContent = 'Aktifkan kamera';
       }
 
       camBtn.addEventListener('click', async function () {
@@ -305,8 +334,9 @@
           if ('BarcodeDetector' in window) detector = new BarcodeDetector({ formats: ['qr_code'] }); else await loadJsQr();
           stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
           video.srcObject = stream; await video.play();
-          cam.classList.remove('hidden'); camBtn.textContent = 'Matikan kamera';
+          cam.classList.remove('hidden'); camHint.classList.add('hidden'); camBtn.textContent = 'Matikan kamera';
           timer = setInterval(scanFrame, 200);
+          if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
         } catch (e) {
           show({ result: 'invalid', title: 'Kamera Tidak Tersedia', message: 'Izinkan akses kamera (perlu HTTPS), atau pakai input kode manual.', ticket: null });
         }

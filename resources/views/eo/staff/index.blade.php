@@ -6,7 +6,7 @@
     <a href="{{ route('eo.staff.create') }}" class="btn btn-primary">Tambah staf</a>
   </div>
   <p class="mt-2 max-w-xl text-sm text-gray-600">Staf hanya dapat memakai Penjualan OTS, Scan Barcode, dan Upgrade Tiket. Mereka tidak melihat laporan, harga, atau data event.</p>
-  <div class="mt-6 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="table-scroll mt-4">
     <table class="w-full min-w-[32rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Nama</th><th class="th">Email</th><th class="th">Status</th><th class="th"></th></tr></thead>
       <tbody class="divide-y divide-violet-100">
@@ -23,4 +23,5 @@
       </tbody>
     </table>
   </div>
+  @include('partials.table-footer', ['paginator' => $staff])
 @endsection

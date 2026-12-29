@@ -86,7 +86,7 @@ class OtsController extends Controller
     public function receipt(Order $order)
     {
         $this->authorizeOtsOrder($order);
-        $order->load(['items.tickets', 'items.ticketType.product', 'payments']);
+        $order->load(['items.tickets.checkins', 'items.ticketType.product', 'payments']);
 
         return view('eo.ots.receipt', compact('order'));
     }

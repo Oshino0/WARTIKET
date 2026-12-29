@@ -19,7 +19,7 @@
     <button class="btn btn-ghost">Filter</button>
   </form>
 
-  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="table-scroll mt-4">
     <table class="w-full min-w-[40rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Produk</th><th class="th">Kategori</th><th class="th">Jadwal</th><th class="th text-right">Tipe tiket</th><th class="th">Status</th><th class="th"></th></tr></thead>
       <tbody class="divide-y divide-violet-100">
@@ -46,5 +46,5 @@
       </tbody>
     </table>
   </div>
-  <div class="mt-4">{{ $products->links() }}</div>
+  @include('partials.table-footer', ['paginator' => $products])
 @endsection

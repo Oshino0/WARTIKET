@@ -7,8 +7,8 @@
     input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; }
     @media (pointer: coarse) {
       button, summary { min-height: 44px; min-width: 44px; }
-      :where(header nav, aside nav, footer li, header .justify-self-end, .td) > a:only-child:not(.btn),
-      :where(header nav, aside nav, header .justify-self-end) > a:not(.btn) {
+      :where(header nav, footer li, header .justify-self-end, .td) > a:only-child:not(.btn),
+      :where(header nav, header .justify-self-end) > a:not(.btn) {
         display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
       }
       .btn, .input { min-height: 44px; }
@@ -40,6 +40,28 @@
     }
     .table-scroll {
       @apply mt-2 max-h-[65vh] max-w-full overflow-auto rounded-2xl border border-violet-100 bg-white;
+    }
+    .table-scroll thead th { position: sticky; top: 0; z-index: 1; background: #f5f3ff; }
+    @media (max-width: 767px) {
+      .eo .btn { min-height: 44px; }
+      .eo .input { font-size: 16px; min-height: 44px; }
+      /* Menu HP: laci di atas halaman, satu menu per baris. */
+      body.eo div.md\:flex > aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
+      body.eo aside nav a { display: flex; align-items: center; min-height: 48px; }
+      .eo #eo-menu:not(.hidden), .eo #admin-menu:not(.hidden) { position: fixed; inset: 0 0 0 auto; z-index: 50; width: min(18rem, 82vw); overflow-y: auto; overscroll-behavior: contain; background: #fff; padding-top: 8px; box-shadow: 0 0 0 100vmax rgba(30, 20, 60, .45); }
+      body.menu-open { overflow: hidden; }
+      /* Filter dilipat: hanya kolom cari yang terlihat sampai tombol Filter diketuk. */
+      .eo form.fold:not(.open) > .folded { display: none; }
+      /* Ringkasan angka dua kolom agar tidak perlu gulir panjang. */
+      .eo main dl.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .eo main dl.grid dd { font-size: 18px; line-height: 24px; overflow-wrap: anywhere; }
+      .eo main dl.grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+      .eo main form:not([role=search]):has(input[name=from]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .eo main form:not([role=search]):has(input[name=from]) > .btn { grid-column: 1 / -1; }
+      .eo main div:has(> input[name="meta_keys[]"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .eo main div:has(> input[name="meta_keys[]"]) > .btn { grid-column: 1 / -1; }
+      .eo .recent tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 12px 16px; column-gap: 12px; }
+      .eo .recent td { padding: 0; text-align: left; overflow-wrap: anywhere; }
     }
     /* Lebar kolom dibagi lewat <colgroup>, jadi teks panjang membungkus, bukan melebarkan tabel. */
     .data-table {
@@ -74,11 +96,11 @@
       .eo table.stack { display: block; width: 100%; min-width: 0; }
       .eo table.stack thead, .eo table.stack colgroup { display: none; }
       .eo table.stack tbody { display: block; }
-      .eo table.stack tbody > tr { @apply mb-2 block rounded-2xl border border-violet-100 py-2; background-color: rgba(255,255,255,.85); }
-      .eo table.stack tbody > tr > td { display: block; width: auto; text-align: left; overflow-wrap: anywhere; padding: 4px 16px; }
-      .eo table.stack tbody > tr > td[data-label] { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); column-gap: 8px; }
-      .eo table.stack tbody > tr > td[data-label]::before { content: attr(data-label); grid-column: 1; grid-row: 1 / span 6; @apply text-xs font-semibold text-gray-500; }
-      .eo table.stack tbody > tr > td[data-label] > * { grid-column: 2; justify-self: start; }
+      .eo table.stack tbody > tr { @apply mb-2 rounded-2xl border border-violet-100 p-4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; background-color: rgba(255,255,255,.9); }
+      .eo table.stack tbody > tr > td { display: block; width: auto; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; grid-column: 1 / -1; }
+      .eo table.stack tbody > tr > td[data-label] { grid-column: auto; }
+      .eo table.stack tbody > tr > td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; @apply text-xs font-semibold text-gray-400; }
+      .eo table.stack tbody > tr > td[data-label="Pembeli"], .eo table.stack tbody > tr > td[data-label="Tiket"], .eo table.stack tbody > tr > td[data-label="Produk"], .eo table.stack tbody > tr > td[data-label="Email"] { grid-column: 1 / -1; }
       .eo main form[role=search] > :not(.sr-only), .eo main form .input[type=date] { width: 100%; max-width: 100% !important; }
     }
     .section-title {

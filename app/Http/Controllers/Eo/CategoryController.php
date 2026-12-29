@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Eo;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Eo\Concerns\OwnsRecords;
 use App\Models\AuditLog;
@@ -15,7 +16,7 @@ class CategoryController extends Controller
     public function index()
     {
         return view('eo.categories.index', [
-            'categories' => Category::forEo($this->eoId())->withCount('products')->orderBy('name')->paginate(20),
+            'categories' => Category::forEo($this->eoId())->withCount('products')->orderBy('name')->paginate(PerPage::from(request()))->withQueryString(),
         ]);
     }
 

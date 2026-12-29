@@ -7,7 +7,7 @@
   <form action="{{ route('admin.fees.update') }}" method="POST" class="mt-6 max-w-3xl">
     @csrf
     @method('PUT')
-    <ul class="divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white">
+    <ul class="max-h-[65vh] overflow-y-auto divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white">
       @forelse ($eos as $eo)
         <li class="grid grid-cols-2 items-end gap-2 p-4 sm:grid-cols-[1fr_8rem_8rem]">
           <span class="col-span-2 self-center font-medium sm:col-span-1">{{ $eo->organization_name ?: $eo->name }}</span>
@@ -23,4 +23,5 @@
     </ul>
     @if ($eos->isNotEmpty())<button class="btn btn-primary mt-4">Simpan fee</button>@endif
   </form>
+  <div class="max-w-3xl">@include('partials.table-footer', ['paginator' => $eos])</div>
 @endsection

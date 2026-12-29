@@ -17,6 +17,7 @@
         ['eo.ots.index', 'Penjualan OTS', 'eo/ots*', false],
         ['eo.scan.index', 'Scan Barcode', 'eo/scan*', false],
         ['eo.upgrade.index', 'Upgrade Tiket', 'eo/upgrade*', false],
+        ['eo.print-template.edit', 'Tampilan Cetak', 'eo/print-template', true],
         ['eo.staff.index', 'Staf Lapangan', 'eo/staff*', true],
       ],
       'Akun' => [
@@ -25,7 +26,7 @@
     ];
   @endphp
   <div class="md:flex">
-    <aside class="border-b border-violet-100 bg-white md:min-h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+    <aside class="border-b border-violet-100 bg-white md:sticky md:top-0 md:h-screen md:self-start md:overflow-y-auto md:w-60 md:shrink-0 md:border-b-0 md:border-r">
       <div class="flex items-center justify-between gap-4 px-4 py-4">
         <div class="min-w-0">
         <a href="{{ route('eo.dashboard') }}" class="text-xl font-extrabold tracking-tight text-brand">JualTiket <span class="text-sm font-semibold text-gray-400">EO</span></a>
@@ -34,6 +35,7 @@
         <button type="button" class="btn btn-ghost md:!hidden" aria-expanded="false" aria-controls="eo-menu" data-menu-toggle>Menu</button>
       </div>
       <div id="eo-menu" class="hidden md:block">
+      <div class="flex justify-end px-4 pb-2 md:hidden"><button type="button" class="btn btn-ghost" data-menu-close>Tutup ✕</button></div>
       <nav class="space-y-1 px-4 pb-4" aria-label="EO">
         @foreach ($groups as $title => $links)
           <p class="px-4 pt-4 text-xs font-semibold uppercase text-gray-400">{{ $title }}</p>

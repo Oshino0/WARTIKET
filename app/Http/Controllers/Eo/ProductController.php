@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Eo;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Eo\Concerns\OwnsRecords;
 use App\Models\AuditLog;
@@ -25,7 +26,7 @@ class ProductController extends Controller
             ->when($search !== '', fn ($q) => $q->where('name', 'like', "%$search%"))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->latest('id')
-            ->paginate(15)
+            ->paginate(PerPage::from(request()))->withQueryString()
             ->withQueryString();
 
         return view('eo.products.index', compact('products', 'search'));

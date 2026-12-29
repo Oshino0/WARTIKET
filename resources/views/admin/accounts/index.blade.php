@@ -6,7 +6,7 @@
     <a href="{{ route('admin.accounts.create') }}" class="btn btn-primary">Tambah akun</a>
   </div>
   <p class="mt-2 text-sm text-gray-600">Akun Event Organizer dikelola di menu <a href="{{ route('admin.eo-accounts.index') }}" class="text-brand hover:underline">Akun EO</a>.</p>
-  <div class="mt-6 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div class="table-scroll mt-4">
     <table class="w-full min-w-[34rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Nama</th><th class="th">Email</th><th class="th">Peran</th><th class="th">Status</th><th class="th"></th></tr></thead>
       <tbody class="divide-y divide-violet-100">
@@ -22,5 +22,5 @@
       </tbody>
     </table>
   </div>
-  <div class="mt-4">{{ $accounts->links() }}</div>
+  @include('partials.table-footer', ['paginator' => $accounts])
 @endsection

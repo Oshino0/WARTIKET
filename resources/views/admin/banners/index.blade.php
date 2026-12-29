@@ -5,7 +5,8 @@
 
   @include('admin.banners._form', ['banner' => null, 'submitLabel' => 'Tambah banner'])
 
-  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <div class="table-scroll mt-8 p-4">
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     @forelse ($banners as $banner)
       <div class="overflow-hidden rounded-2xl border border-violet-100 bg-white">
         <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" class="aspect-[3/1] w-full object-cover {{ $banner->is_active ? '' : 'opacity-40' }}" style="object-position: {{ $banner->image_position_x }}% {{ $banner->image_position_y }}%;">
@@ -25,4 +26,6 @@
       <p class="text-gray-500">Belum ada banner.</p>
     @endforelse
   </div>
+  </div>
+  @include('partials.table-footer', ['paginator' => $banners])
 @endsection

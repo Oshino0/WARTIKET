@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -17,7 +18,7 @@ class AccountController extends Controller
     public function index()
     {
         return view('admin.accounts.index', [
-            'accounts' => User::whereIn('role', array_keys(self::ROLES))->orderBy('name')->paginate(20),
+            'accounts' => User::whereIn('role', array_keys(self::ROLES))->orderBy('name')->paginate(PerPage::from(request()))->withQueryString(),
             'roles' => self::ROLES,
         ]);
     }

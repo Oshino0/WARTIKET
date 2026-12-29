@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -14,7 +15,7 @@ class EoAccountController extends Controller
     public function index()
     {
         return view('admin.eo-accounts.index', [
-            'accounts' => User::where('role', User::ROLE_EO)->withCount(['staff'])->latest('id')->paginate(20),
+            'accounts' => User::where('role', User::ROLE_EO)->withCount(['staff'])->latest('id')->paginate(PerPage::from(request()))->withQueryString(),
         ]);
     }
 

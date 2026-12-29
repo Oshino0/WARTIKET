@@ -181,6 +181,8 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', EnsureRole::class.':eo,eo_
 
     // Manager-only (EO). Field staff never reach these.
     Route::middleware(EnsureRole::class.':eo')->group(function () {
+        Route::get('print-template', [Eo\PrintTemplateController::class, 'edit'])->name('print-template.edit');
+        Route::put('print-template', [Eo\PrintTemplateController::class, 'update'])->name('print-template.update');
         Route::resource('categories', Eo\CategoryController::class)->except('show');
         Route::resource('products', Eo\ProductController::class)->except('show');
 
