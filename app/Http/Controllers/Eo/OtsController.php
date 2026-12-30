@@ -63,8 +63,8 @@ class OtsController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'max:30'],
             'items.*' => ['nullable', 'integer', 'min:0', 'max:500'],
-            'buyer_name' => ['required', 'string', 'max:100'],
-            'buyer_phone' => ['required', 'string', 'max:30'],
+            'buyer_name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
+            'buyer_phone' => ['required', 'string', 'max:30', \App\Support\Phone::rule()],
             'payment_method' => ['required', Rule::in(array_keys(OtsService::METHODS))],
             'cash_received' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'auto_checkin' => ['nullable', 'boolean'],

@@ -62,10 +62,10 @@ class EoAccountController extends Controller
     private function validated(Request $request, ?User $eo): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
             'organization_name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($eo?->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', \App\Support\Phone::rule()],
             'password' => [$eo ? 'nullable' : 'required', 'string', 'min:8'],
             'platform_fee_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'platform_fee_rate_ots' => ['nullable', 'numeric', 'min:0', 'max:100'],

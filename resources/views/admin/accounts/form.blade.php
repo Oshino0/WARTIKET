@@ -9,7 +9,7 @@
     @if ($account->exists) @method('PUT') @endif
     <x-field label="Nama" name="name" :value="$account->name" required />
     <x-field label="Email (untuk login)" name="email" type="email" :value="$account->email" required />
-    <x-field label="Nomor telepon" name="phone" :value="$account->phone" />
+    <x-phone-field label="Nomor telepon" name="phone" :value="$account->phone" />
     <div>
       <label for="role" class="mb-1 block text-sm font-medium">Peran</label>
       <select id="role" name="role" class="input" @disabled($self)>

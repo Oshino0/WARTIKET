@@ -52,7 +52,7 @@
       <section class="space-y-4 rounded-2xl border border-violet-100 bg-white p-6 lg:col-span-2">
         <h2 class="font-bold">Data pengunjung</h2>
         <x-field label="Nama lengkap" name="buyer_name" required />
-        <x-field label="WhatsApp" name="buyer_phone" type="tel" inputmode="tel" required />
+        <x-phone-field label="WhatsApp" name="buyer_phone" required />
 
         <fieldset>
           <legend class="mb-1 text-sm font-medium">Pembayaran</legend>

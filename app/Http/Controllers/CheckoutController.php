@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\PersonName;
+use App\Support\Phone;
 use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
@@ -39,17 +41,16 @@ class CheckoutController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'buyer_name' => ['required', 'string', 'min:3', 'max:100'],
-            'buyer_email' => ['required', 'email', 'max:150'],
+            'buyer_name' => ['required', 'string', 'min:3', 'max:100', new PersonName],
+            'buyer_email' => ['required', 'email:rfc,filter', 'max:150'],
             'buyer_phone' => [
                 'required',
                 'string',
                 'max:30',
-                'regex:/^\+?[0-9][0-9\s().-]{7,29}$/',
                 function (string $attribute, string $value, \Closure $fail): void {
-                    $digits = preg_replace('/\D/', '', $value);
-                    if (strlen($digits) < 8 || strlen($digits) > 15) {
-                        $fail('Nomor WhatsApp harus berisi 8 sampai 15 digit.');
+                    // Berlaku juga bila form dikirim tanpa kode negara.
+                    if (! Phone::isValid((string) Phone::normalize(Phone::DEFAULT_CODE, $value))) {
+                        $fail('Nomor WhatsApp tidak valid. Periksa kode negara dan nomornya.');
                     }
                 },
             ],

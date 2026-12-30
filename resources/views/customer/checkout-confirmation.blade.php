@@ -21,7 +21,7 @@
       </h1>
       @if ($order->status === \App\Models\Order::SENT)
         <p class="mt-4 text-gray-600">
-          Pesananmu sudah dikonfirmasi. E-tiket telah dikirim ke <strong>{{ $order->buyer_email }}</strong>.
+          Pembayaran berhasil. E-tiket telah dikirim ke <strong>{{ $order->buyer_email }}</strong>.
         </p>
       @elseif ($order->status === \App\Models\Order::PAID)
         <p class="mt-4 text-gray-600">

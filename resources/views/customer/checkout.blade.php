@@ -3,7 +3,7 @@
 @section('content')
   <div class="mx-auto max-w-2xl">
     <h1 class="text-2xl font-bold">Data pembeli &amp; pesanan</h1>
-    <p class="mt-1 text-sm text-gray-500">Isi data yang akan digunakan untuk mengirim e-tiket setelah pesanan diverifikasi.</p>
+    <p class="mt-1 text-sm text-gray-500">Isi data yang akan digunakan untuk mengirim e-tiket setelah pembayaran berhasil.</p>
 
     <div class="mt-6 overflow-hidden rounded-2xl border border-violet-100">
       <table class="w-full">
@@ -30,8 +30,8 @@
       </table>
     </div>
 
-    <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-      Pesanan akan menunggu verifikasi admin. E-tiket dikirim ke alamat email setelah pesanan dikonfirmasi.
+    <div class="mt-4 rounded-xl border border-violet-100 bg-violet-50 p-4 text-sm text-brand">
+      Pastikan informasi yang Anda masukkan sudah benar. E-tiket akan dikirim otomatis ke alamat email Anda setelah pembayaran berhasil.
     </div>
 
     <form action="{{ route('checkout.store') }}" method="POST" class="mt-6 space-y-4" onsubmit="this.querySelector('button').disabled = true">
@@ -41,9 +41,7 @@
       @endforeach
       <x-field label="Nama pembeli" name="buyer_name" :value="old('buyer_name')" minlength="3" maxlength="100" autocomplete="name" required />
       <x-field label="Alamat email" name="buyer_email" type="email" :value="old('buyer_email')" maxlength="150" autocomplete="email" required />
-      <x-field label="Nomor WhatsApp" name="buyer_phone" type="tel" :value="old('buyer_phone')" maxlength="30"
-               pattern="[+]?[0-9][0-9 ()-]{6,28}[0-9]" autocomplete="tel" placeholder="+6281234567890" required
-               hint="Gunakan nomor aktif dengan kode negara, misalnya +6281234567890." />
+      <x-phone-field label="Nomor WhatsApp" name="buyer_phone" required />
       <div class="flex flex-wrap gap-4">
         <button class="btn btn-primary">Checkout</button>
         <a href="{{ route('products.show', $product) }}" class="btn btn-ghost">Ubah pilihan tiket</a>

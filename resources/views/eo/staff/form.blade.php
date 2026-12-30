@@ -8,7 +8,7 @@
     @if ($staff->exists) @method('PUT') @endif
     <x-field label="Nama" name="name" :value="$staff->name" required />
     <x-field label="Email (untuk login)" name="email" type="email" :value="$staff->email" required />
-    <x-field label="Nomor telepon" name="phone" :value="$staff->phone" />
+    <x-phone-field label="Nomor telepon" name="phone" :value="$staff->phone" />
     <x-field label="Kata sandi" name="password" type="password" :required="! $staff->exists" :hint="$staff->exists ? 'Kosongkan jika tidak diubah.' : 'Minimal 8 karakter.'" />
     <label class="flex items-center gap-2 text-sm">
       <input type="hidden" name="is_active" value="0">

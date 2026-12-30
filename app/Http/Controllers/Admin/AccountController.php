@@ -71,9 +71,9 @@ class AccountController extends Controller
     private function validated(Request $request, ?User $account): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($account?->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', \App\Support\Phone::rule()],
             'role' => ['required', Rule::in(array_keys(self::ROLES))],
             'password' => [$account ? 'nullable' : 'required', 'string', 'min:8'],
         ]);

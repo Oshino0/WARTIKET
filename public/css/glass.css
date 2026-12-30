@@ -241,3 +241,84 @@ body.night header.sticky{background:rgba(20,8,51,.92)}
   body.night select option:hover,body.night select option:focus{background:rgba(255,255,255,.14)}
   body.night select option:checked{background:rgba(103,232,249,.2)}
 }
+
+/* Dropdown kode negara: latar solid dan selalu di atas field lain */
+body [data-phone-code] [role=radiogroup]{background-color:#fff}
+body.night [data-phone-code] [role=radiogroup]{background-color:#1f1147}
+body [data-phone-code] [role=radiogroup] label:hover{background-color:rgba(109,40,217,.18)}
+body div:has(>div>details[data-phone-code][open]){position:relative;z-index:40}
+
+/* ===== Filter Jelajahi: dropdown kaca ===== */
+body .filter-bar{position:relative;z-index:30}
+.glass-menu{position:relative}
+.glass-menu>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.glass-menu>summary::-webkit-details-marker{display:none}
+.glass-menu>summary svg{flex:none;transition:transform .2s}
+.glass-menu[open]>summary svg{transform:rotate(180deg)}
+.glass-menu-panel{position:absolute;z-index:30;top:calc(100% + 8px);left:0;right:0;min-width:15rem;
+  height:17rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent;
+  padding:8px;border-radius:16px;
+  border:1px solid rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.34);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 45%),rgba(42,23,96,.84);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 40px -16px rgba(0,0,0,.6)}
+/* !important: tema malam mematikan semua blur, dropdown ini dikecualikan (diam, jadi tidak berkedip).
+   Blur besar supaya benda di belakang tidak jadi noda yang mengganggu teks. */
+body.night .glass-menu-panel{-webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important}
+.glass-menu-option>span{text-shadow:0 1px 2px rgba(10,3,35,.35)}
+.glass-menu-option{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:.875rem;color:#fff}
+.glass-menu-option input{position:absolute;opacity:0;pointer-events:none}
+.glass-menu-option:hover{background:rgba(255,255,255,.14)}
+.glass-menu-option:has(:checked){background:rgba(167,139,250,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.glass-menu-option:has(:checked)::after{content:"✓";margin-left:auto}
+.glass-menu-option:has(:focus-visible){outline:2px solid #67E8F9;outline-offset:-2px}
+.glass-menu-custom{display:grid;gap:8px;margin-top:8px;padding:12px 4px 4px;border-top:1px solid rgba(255,255,255,.2)}
+.glass-menu-custom label{display:grid;gap:4px;font-size:.75rem;color:#E9E3FF}
+/* Tanpa dukungan blur atau pengguna minta transparansi dikurangi: latar pekat agar terbaca */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass-menu-panel{background:#271456}}
+@media (prefers-reduced-transparency:reduce){.glass-menu-panel{background:#271456}}
+
+/* Kotak filter dan tombol dropdown: kaca yang sama. Kotaknya sengaja TANPA backdrop-filter,
+   karena itu akan memutus blur dropdown di dalamnya. Cahaya di belakangnya dilukis langsung. */
+body.night .filter-bar.rounded-2xl.bg-white\/80{
+  border:1px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.28);
+  background-color:rgba(255,255,255,.06);
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.06),transparent 45%),
+    radial-gradient(50% 100% at 12% 0%,rgba(167,139,250,.16),transparent 70%),
+    radial-gradient(45% 100% at 92% 100%,rgba(103,232,249,.08),transparent 70%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px -20px rgba(0,0,0,.6)}
+body.night .filter-bar .glass-menu>summary{
+  border-color:rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.32);
+  background-color:rgba(255,255,255,.07);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.07),transparent);
+  box-shadow:0 6px 14px -10px rgba(0,0,0,.6);transition:border-color .2s}
+body.night .filter-bar .glass-menu>summary:hover,
+body.night .filter-bar .glass-menu[open]>summary{border-color:rgba(196,181,253,.6)}
+
+/* ===== Tema Aurora (halaman pengunjung dan pelanggan). Hapus blok ini untuk kembali. ===== */
+html body.night{--glass:rgba(139,92,246,.12);--edge:rgba(196,181,253,.3);
+  --aurora-top:rgba(240,171,252,.6);
+  --aurora:linear-gradient(145deg,rgba(217,70,239,.16),transparent 45%,rgba(34,211,238,.13))}
+body.night::before{background:
+  radial-gradient(40% 36% at 12% 14%,rgba(139,92,246,.6),transparent 70%),
+  radial-gradient(34% 32% at 88% 16%,rgba(217,70,239,.32),transparent 70%),
+  radial-gradient(42% 38% at 78% 84%,rgba(34,211,238,.24),transparent 70%),
+  radial-gradient(36% 34% at 8% 90%,rgba(109,40,217,.55),transparent 70%)}
+/* permukaan: kartu, panel, hero, kotak filter */
+body.night :is(.rounded-2xl.bg-white,[class*="rounded-2xl"][class*="bg-white/"],.rounded-3xl),
+body.night section.glass-hero.bg-gradient-to-br,
+body.night .filter-bar.rounded-2xl.bg-white\/80{
+  background-color:var(--glass);background-image:var(--aurora);
+  border:1px solid var(--edge);border-top-color:var(--aurora-top)}
+body.night header.sticky{border-bottom-color:rgba(240,171,252,.4);
+  background-image:linear-gradient(90deg,rgba(217,70,239,.14),transparent 45%,rgba(34,211,238,.12))}
+body.night footer{background-image:var(--aurora)}
+/* kontrol */
+body.night :is(.input,header form[role=search],.ticket-stepper),
+body.night .filter-bar .glass-menu>summary{border-color:var(--edge);border-top-color:var(--aurora-top)}
+body.night .filter-bar .glass-menu>summary:hover,
+body.night .filter-bar .glass-menu[open]>summary{border-color:#67E8F9}
+body.night .glass-menu-panel{background:var(--aurora),rgba(55,28,120,.72);border-color:var(--edge);border-top-color:var(--aurora-top)}
+body.night .glass-menu-option:has(:checked){background:rgba(103,232,249,.22)}
+body.night .btn-primary{background:linear-gradient(120deg,#7C3AED,#C026D3 55%,#0E7490);color:#fff}
+@media print{body.night,body.night *{background-image:none!important}}

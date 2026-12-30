@@ -9,7 +9,7 @@
       @csrf
       <x-field label="Nama lengkap" name="name" autocomplete="name" required autofocus />
       <x-field label="Email" name="email" type="email" autocomplete="email" required />
-      <x-field label="Nomor HP (opsional)" name="phone" type="tel" autocomplete="tel" />
+      <x-phone-field label="Nomor HP (opsional)" name="phone" />
       <x-field label="Kata sandi" name="password" type="password" hint="Minimal 8 karakter." autocomplete="new-password" required />
       <x-field label="Ulangi kata sandi" name="password_confirmation" type="password" autocomplete="new-password" required />
       <button class="btn btn-primary w-full">Daftar</button>

@@ -16,8 +16,8 @@ class ProfileController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
+            'phone' => ['nullable', 'string', 'max:30', \App\Support\Phone::rule()],
             'current_password' => ['nullable', 'required_with:password', 'current_password'],
             'password' => ['nullable', 'confirmed', Password::min(8)],
         ]);

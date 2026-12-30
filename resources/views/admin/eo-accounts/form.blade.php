@@ -9,7 +9,7 @@
     <x-field label="Nama organisasi / EO" name="organization_name" :value="$eo->organization_name" required />
     <x-field label="Nama penanggung jawab" name="name" :value="$eo->name" required />
     <x-field label="Email (untuk login)" name="email" type="email" :value="$eo->email" required />
-    <x-field label="Nomor telepon" name="phone" :value="$eo->phone" />
+    <x-phone-field label="Nomor telepon" name="phone" :value="$eo->phone" />
     <x-field label="Kata sandi" name="password" type="password" :required="! $eo->exists" :hint="$eo->exists ? 'Kosongkan jika tidak diubah.' : 'Minimal 8 karakter.'" />
     <x-field label="Fee platform online (%)" name="platform_fee_rate" type="number" step="0.01" min="0" max="100" :value="$eo->platform_fee_rate" required />
     <x-field label="Fee platform OTS (%)" name="platform_fee_rate_ots" type="number" step="0.01" min="0" max="100" :value="$eo->platform_fee_rate_ots" required />

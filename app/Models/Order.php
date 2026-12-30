@@ -61,6 +61,11 @@ class Order extends Model
 
         return $query->when($term !== '', fn ($q) => $q->where(function ($m) use ($term): void {
             $like = "%$term%";
+            // "0812...", "62812..." dan "+62812..." harus menemukan orang yang sama.
+            if ($phone = \App\Support\Phone::searchTerm($term)) {
+                $m->orWhere('buyer_phone', 'like', "%$phone%")
+                    ->orWhereHas('user', fn ($u) => $u->where('phone', 'like', "%$phone%"));
+            }
             $m->where('order_number', 'like', $like)
                 ->orWhere('buyer_name', 'like', $like)
                 ->orWhere('buyer_email', 'like', $like)

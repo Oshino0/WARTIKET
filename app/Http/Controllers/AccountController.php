@@ -27,8 +27,8 @@ class AccountController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
+            'phone' => ['nullable', 'string', 'max:30', \App\Support\Phone::rule()],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'confirmed', Password::min(8)],
         ]);

@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: \App\Http\Middleware\Hardening::class);
+        $middleware->web(append: [\App\Http\Middleware\Hardening::class, \App\Http\Middleware\NormalizePhone::class]);
         $middleware->redirectGuestsTo(
             fn (Request $request) => $request->is('admin/*', 'eo/*', 'officer/*') ? route('admin.login') : route('login'),
         );

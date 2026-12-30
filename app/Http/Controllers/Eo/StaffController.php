@@ -65,9 +65,9 @@ class StaffController extends Controller
     private function validated(Request $request, ?User $staff): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($staff?->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', \App\Support\Phone::rule()],
             'password' => [$staff ? 'nullable' : 'required', 'string', 'min:8'],
         ]);
         $data['is_active'] = $request->boolean('is_active');

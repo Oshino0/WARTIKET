@@ -11,7 +11,7 @@
         <label class="mb-1 block text-sm font-medium">Email</label>
         <input value="{{ $user->email }}" class="input bg-gray-50 text-gray-500" disabled>
       </div>
-      <x-field label="Nomor HP" name="phone" type="tel" :value="$user->phone" />
+      <x-phone-field label="Nomor HP" name="phone" :value="$user->phone" />
 
       <fieldset class="space-y-4 border-t border-violet-100 pt-4">
         <legend class="text-sm font-semibold">Ganti kata sandi (opsional)</legend>

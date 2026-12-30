@@ -102,7 +102,7 @@
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8 6 8-6" />
               </svg>
-              <a href="mailto:tiket@JUALTIKET.mapantekno.com" class="break-all transition hover:text-brand">tiket@JUALTIKET.mapantekno.com</a>
+              <a href="mailto:tiket@jualtiket.mapantekno.com" class="break-all transition hover:text-brand">tiket@jualtiket.mapantekno.com</a>
             </li>
             <li class="flex items-start gap-2">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="mt-1 h-4 w-4 shrink-0 text-brand">

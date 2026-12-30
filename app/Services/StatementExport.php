@@ -22,7 +22,7 @@ class StatementExport
                     ...self::money($row['amount'], $row['platform'], $admin ? $row['admin_midtrans'] : $row['midtrans'], $row['counted'] ? $row['net'] : null, $admin),
                     $order->buyer_name ?? $order->user?->name,
                     $order->buyer_email ?? $order->user?->email,
-                    $order->buyer_phone ?? $order->user?->phone,
+                    \App\Support\Phone::export($order->buyer_phone ?? $order->user?->phone),
                     $order->items->map(fn ($i) => $i->ticket_type_name_snapshot.' x '.$i->quantity)->implode(', '),
                 ];
 
@@ -64,7 +64,7 @@ class StatementExport
                     ...$money,
                     $order->buyer_name ?? $order->user?->name,
                     $order->buyer_email ?? $order->user?->email,
-                    $order->buyer_phone ?? $order->user?->phone,
+                    \App\Support\Phone::export($order->buyer_phone ?? $order->user?->phone),
                     $order->items->pluck('product_name_snapshot')->unique()->implode(', '),
                     $order->items->map(function ($i) {
                         $type = $i->ticketType;

@@ -8,7 +8,7 @@
     @csrf @method('PUT')
     <x-field label="Nama" name="name" :value="$user->name" required />
     <x-field label="Email (untuk login)" name="email" type="email" :value="$user->email" autocomplete="username" required />
-    <x-field label="Nomor telepon" name="phone" :value="$user->phone" />
+    <x-phone-field label="Nomor telepon" name="phone" :value="$user->phone" />
 
     <div class="space-y-4 border-t border-violet-100 pt-4">
       <h2 class="font-semibold">Ganti kata sandi</h2>
