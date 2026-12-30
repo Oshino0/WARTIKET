@@ -8,6 +8,7 @@
   @endif
   @include('partials.revenue', ['admin' => true])
 
+  <div data-live="fees">
   <h2 class="mt-10 text-lg font-bold">Fee OTS belum dibayar: {{ $rp(array_sum($unpaid)) }}</h2>
   <p class="mt-1 text-sm text-gray-500">Seluruh waktu, termasuk upgrade. Tandai lunas setelah uang dari EO diterima.</p>
   <ul class="mt-4 max-w-3xl divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white">
@@ -34,4 +35,5 @@
       @endforeach
     </ul>
   @endif
+  </div>
 @endsection

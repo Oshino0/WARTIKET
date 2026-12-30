@@ -64,10 +64,17 @@ class Statement
 
     public static function summary($query, bool $admin): array
     {
-        $total = ['amount' => 0.0, 'platform' => 0.0, 'midtrans' => 0.0, 'admin_midtrans' => 0.0, 'net' => 0.0, 'count' => 0, 'days' => []];
+        $total = ['amount' => 0.0, 'platform' => 0.0, 'platform_online' => 0.0, 'platform_ots' => 0.0, 'midtrans' => 0.0, 'admin_midtrans' => 0.0, 'net' => 0.0, 'count' => 0, 'skipped' => 0, 'days' => []];
 
         foreach ((clone $query)->lazy(500) as $payment) {
             $row = self::row($payment, $admin);
+            // Pembayaran ganda / tidak dihitung tetap tampil di tabel, tapi tidak masuk total.
+            if (! $row['counted']) {
+                $total['skipped']++;
+
+                continue;
+            }
+            $total[$payment->order->source === 'online' ? 'platform_online' : 'platform_ots'] += $row['platform'];
             foreach (['amount', 'platform', 'midtrans', 'admin_midtrans', 'net'] as $key) {
                 $total[$key] += $row[$key];
             }

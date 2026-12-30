@@ -10,9 +10,9 @@
   <div data-live="summary">
     <dl class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
       @foreach ([
-        ['Gross', $rp($summary['amount']), [$summary['count'].' pembayaran, sesuai filter']],
-        ['Fee', $money($summary['platform'] - $summary['admin_midtrans']), ['Platform ', $money($summary['platform']), ' · Midtrans ', $money(-$summary['admin_midtrans'])]],
-        ['Bersih', $money($summary['net']), ['Sesuai filter']],
+        ['Gross', $rp($summary['amount']), [$summary['count'].' pembayaran, sesuai filter', $summary['skipped'] ? ' · '.$summary['skipped'].' tidak dihitung' : '']],
+        ['Fee (online + Midtrans + OTS)', $money($summary['platform'] - $summary['admin_midtrans']), ['Online ', $money($summary['platform_online']), ' · Midtrans ', $money(-$summary['admin_midtrans']), ' · OTS ', $money($summary['platform_ots'])]],
+        ['Bersih', $money($summary['net']), ['Fee + tiket event platform ', $rp($summary['net'] - $summary['platform'] + $summary['admin_midtrans'])]],
       ] as [$label, $value, $hint])
         <div class="rounded-2xl border border-violet-100 bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="mt-1 text-xl font-bold">{{ $value }}</dd><p class="text-xs text-gray-500">@foreach ($hint as $part){{ $part }}@endforeach</p></div>
       @endforeach

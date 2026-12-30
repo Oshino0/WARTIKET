@@ -11,9 +11,9 @@
   <div data-live="summary">
     <dl class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
       @foreach ([
-        ['Gross', $rp($summary['amount']), [$summary['count'].' pembayaran, sesuai filter']],
-        ['Fee', $money(-($summary['platform'] + $summary['midtrans'])), ['Platform ', $money(-$summary['platform']), ' · Midtrans ', $money(-$summary['midtrans'])]],
-        ['Bersih', $money($summary['net']), ['Sesuai filter']],
+        ['Gross', $rp($summary['amount']), [$summary['count'].' pembayaran, sesuai filter', $summary['skipped'] ? ' · '.$summary['skipped'].' tidak dihitung' : '']],
+        ['Fee (online + Midtrans + OTS)', $money(-($summary['platform'] + $summary['midtrans'])), ['Online ', $money(-$summary['platform_online']), ' · Midtrans ', $money(-$summary['midtrans']), ' · OTS ', $money(-$summary['platform_ots'])]],
+        ['Bersih', $money($summary['net']), ['Gross − fee']],
       ] as [$label, $value, $hint])
         <div class="rounded-2xl border border-violet-100 bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="mt-1 text-xl font-bold">{{ $value }}</dd><p class="text-xs text-gray-500">@foreach ($hint as $part){{ $part }}@endforeach</p></div>
       @endforeach

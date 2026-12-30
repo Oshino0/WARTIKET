@@ -7,6 +7,10 @@
   <form action="{{ route('admin.fees.update') }}" method="POST" class="mt-6 max-w-3xl">
     @csrf
     @method('PUT')
+    <label class="mb-4 block rounded-2xl border border-violet-100 bg-white p-4 text-sm font-medium">Biaya layanan per pesanan online (Rp)
+      <span class="block text-xs font-normal text-gray-500">Dibayar pembeli, berlaku untuk semua event.</span>
+      <input type="number" name="admin_fee" value="{{ old('admin_fee', (int) $serviceFee) }}" min="0" max="1000000" step="1" required class="input mt-2 max-w-[14rem]">
+    </label>
     <ul class="max-h-[65vh] overflow-y-auto divide-y divide-violet-100 rounded-2xl border border-violet-100 bg-white">
       @forelse ($eos as $eo)
         <li class="grid grid-cols-2 items-end gap-2 p-4 sm:grid-cols-[1fr_8rem_8rem]">
@@ -21,7 +25,7 @@
         <li class="p-4 text-sm text-gray-500">Belum ada akun EO.</li>
       @endforelse
     </ul>
-    @if ($eos->isNotEmpty())<button class="btn btn-primary mt-4">Simpan fee</button>@endif
+    <button class="btn btn-primary mt-4">Simpan fee</button>
   </form>
   <div class="max-w-3xl">@include('partials.table-footer', ['paginator' => $eos])</div>
 @endsection

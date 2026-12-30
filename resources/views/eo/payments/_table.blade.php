@@ -21,7 +21,7 @@
           <td class="td text-right">
             @if ($row['counted'])
               {{ $money(-($row['platform'] + $row['midtrans'])) }}
-              <span class="sub">Platform {{ $money(-$row['platform']) }}</span><span class="sub">Midtrans {{ $money(-$row['midtrans']) }}</span>
+              <span class="sub">{{ $order->source === 'online' ? 'Online' : 'OTS' }} {{ $money(-$row['platform']) }}</span><span class="sub">Midtrans {{ $money(-$row['midtrans']) }}</span>
             @else – @endif
           </td>
           <td class="td text-right font-semibold">{{ $row['counted'] ? $money($row['net']) : '–' }}</td>

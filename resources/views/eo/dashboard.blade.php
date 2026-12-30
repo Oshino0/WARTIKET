@@ -8,13 +8,15 @@
   @include('eo.partials.withdraw-form')
 
   <p class="mt-2 text-xs text-gray-500">Saldo withdraw hanya dari penjualan online. Uang OTS sudah Anda terima langsung.</p>
+  <div data-live="unpaid-fee">
   @if ($unpaidFee > 0)
     <p class="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Fee platform OTS yang belum Anda bayar ke admin: <strong>{{ $rp($unpaidFee) }}</strong></p>
   @endif
+  </div>
   @include('partials.revenue', ['admin' => false])
   <h2 class="mt-10 text-lg font-bold">Riwayat permintaan withdraw</h2>
   <p class="mt-1 text-sm text-gray-500">Permintaan menunggu persetujuan admin. Transfer ke rekening dilakukan secara manual setelah disetujui.</p>
-  <div class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
+  <div data-live="withdraw-history" class="mt-4 overflow-x-auto rounded-2xl border border-violet-100 bg-white">
     <table class="w-full min-w-[42rem]">
       <thead class="bg-brand-surface"><tr><th class="th">Tanggal</th><th class="th text-right">Jumlah</th><th class="th">Status</th><th class="th">Catatan admin</th></tr></thead>
       <tbody class="divide-y divide-violet-100">

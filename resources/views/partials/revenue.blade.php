@@ -4,8 +4,8 @@
   $final = $admin ? $totals['platform_net'] : $totals['net'];
   // [label, nilai bertanda]
   $parts = $admin
-    ? [['Fee platform', $totals['platform']], ['Fee Midtrans event platform', -$totals['admin_midtrans']], ['Tiket event platform', $final - $totals['platform'] + $totals['admin_midtrans']]]
-    : [['Gross', null], ['Fee platform', -$totals['platform']], ['Fee Midtrans', -$totals['midtrans']]];
+    ? [['Fee platform (EO + online + OTS)', $totals['platform']], ['Fee Midtrans event platform', -$totals['admin_midtrans']], ['Tiket event platform', $final - $totals['platform'] + $totals['admin_midtrans']]]
+    : [['Gross', null], ['Fee platform (online + OTS)', -$totals['platform']], ['Fee Midtrans', -$totals['midtrans']]];
 @endphp
 <form method="GET" class="mt-6 flex flex-wrap gap-2">
   <input type="date" name="from" value="{{ request('from') }}" class="input max-w-[11rem]" aria-label="Dari tanggal">
@@ -30,14 +30,14 @@
     ['Omset online', $rp($totals['online']), 'Dibayar lewat Midtrans'],
     ['Omset OTS', $rp($totals['offline']), 'Penjualan di lokasi, termasuk upgrade'],
     ['Gross', $rp($totals['gross']), 'Online + OTS'],
-    [$admin ? 'Fee platform terkumpul' : 'Fee', $money($admin ? $totals['platform'] : -($totals['platform'] + $totals['midtrans'])), $admin ? 'Fee dari EO + biaya layanan' : 'Platform + Midtrans'],
-    [$admin ? 'Fee OTS' : 'Fee platform OTS', $money($admin ? $totals['fee_offline'] : -$totals['fee_offline']), 'Termasuk upgrade'],
-    ['Sudah diwithdraw', $rp($withdrawn), 'Termasuk pengajuan yang masih diproses'],
-    ...($admin ? [['Bagian EO', $rp($totals['eo_share']), 'Hak EO dari penjualan']] : []),
+    $admin
+      ? ['Fee platform terkumpul', $money($totals['platform']), 'Fee EO online '.$rp($totals['fee_online']).' + OTS '.$rp($totals['fee_ots']).' + biaya layanan online '.$rp($totals['fee_service'])]
+      : ['Fee', $money(-($totals['platform'] + $totals['midtrans'])), 'Platform online '.$rp($totals['fee_online']).' + Midtrans '.$rp($totals['midtrans']).' + platform OTS '.$rp($totals['fee_ots'])],
+    ...($admin ? [] : [['Sudah diwithdraw', $rp($withdrawn), 'Termasuk pengajuan yang masih diproses']]),
     ['Tiket terjual', number_format($sold, 0, ',', '.'), 'Sepanjang waktu'],
   ] as [$label, $value, $hint])
     <div class="rounded-2xl border border-violet-100 bg-white p-4"><dt class="text-sm text-gray-500">{{ $label }}</dt><dd class="mt-1 text-2xl font-bold">{{ $value }}</dd><p class="mt-1 text-xs text-gray-500">{{ $hint }}</p></div>
   @endforeach
 </dl>
 </div>
-<p class="mt-2 text-xs text-gray-500">Fee Midtrans berupa estimasi per metode pembayaran. Filter tanggal tidak berlaku untuk withdraw dan tiket terjual.</p>
+<p class="mt-2 text-xs text-gray-500">Fee Midtrans berupa estimasi per metode pembayaran. Filter tanggal memakai tanggal bayar; tidak berlaku untuk {{ $admin ? '' : 'withdraw dan ' }}tiket terjual.</p>
